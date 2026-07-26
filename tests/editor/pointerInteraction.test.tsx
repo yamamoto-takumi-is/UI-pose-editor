@@ -290,6 +290,27 @@ describe('pointer interaction', () => {
     },
   );
 
+  it.each([
+    ['joint:leftElbow', 'leftUpperArm'],
+    ['joint:rightElbow', 'rightUpperArm'],
+    ['joint:leftKnee', 'leftThigh'],
+    ['joint:rightKnee', 'rightThigh'],
+  ] as const)(
+    'maps %s to its parent limb segment so the whole limb rotates',
+    (handle, selectedPart) => {
+      const { container, svg, callbacks } = renderEditor();
+      drag(container, svg, handle, [500, 400], [450, 450]);
+
+      expect(callbacks.onSelectionChange).toHaveBeenLastCalledWith({
+        kind: 'segment',
+        segment: selectedPart,
+      });
+      expect(callbacks.onCommitPose.mock.calls[0][1].selectedPart).toBe(
+        selectedPart,
+      );
+    },
+  );
+
   it('does not commit a zero-distance drag', () => {
     const { container, svg, callbacks } = renderEditor();
     drag(container, svg, 'torso', [400, 350], [400, 350]);

@@ -12,7 +12,6 @@ import { GhostPose } from './GhostPose';
 import { Handles } from './Handles';
 import { InteractionLayer } from './InteractionLayer';
 import { selectionPart } from './hitTargets';
-import { useKeyboardInteraction } from './useKeyboardInteraction';
 import { usePointerInteraction } from './usePointerInteraction';
 import './editor.css';
 
@@ -48,18 +47,6 @@ export function PoseEditor(props: PoseEditorProps) {
     onConstraintFeedback: props.onConstraintFeedback,
   });
 
-  const onKeyDown = useKeyboardInteraction({
-    pose: displayedPose,
-    selection,
-    disabled,
-    constraintsEnabled,
-    onPreviewPose: props.onPreviewPose,
-    onCommitPose: props.onCommitPose,
-    onSelectionChange: notifySelection,
-    onConstraintFeedback: props.onConstraintFeedback,
-    cancelDrag: pointer.cancel,
-  });
-
   const ghostPositions = pointer.dragStartPose
     ? computeJointPositions(pointer.dragStartPose)
     : null;
@@ -73,19 +60,13 @@ export function PoseEditor(props: PoseEditorProps) {
 
   return (
     <div className="poseEditor" data-disabled={disabled || undefined}>
-      <div className="editorStatusFixed" role="status" aria-live="polite">
-        {pointer.status ?? 'ハンドルを選択してポーズを編集'}
-      </div>
       <svg
         viewBox={`${origin} ${origin} ${size} ${size}`}
         role="application"
         aria-label="キャラクターのポーズ編集"
-        aria-describedby="pose-editor-help"
         aria-disabled={disabled}
-        tabIndex={disabled ? -1 : 0}
         className="poseCanvas"
         data-testid="pose-editor"
-        onKeyDown={onKeyDown}
         {...pointer.eventHandlers}
       >
         <rect
@@ -107,6 +88,7 @@ export function PoseEditor(props: PoseEditorProps) {
         <CharacterSvg
           positions={positions}
           highlightedParts={highlightedParts}
+          renderOrder={props.renderOrder}
         />
         <g data-editor-layer>
           <InteractionLayer
@@ -118,7 +100,6 @@ export function PoseEditor(props: PoseEditorProps) {
             positions={positions}
             selection={selection}
             disabled={disabled}
-            onSelectionChange={notifySelection}
           />
           <ConstraintFeedback
             feedback={feedback}
@@ -127,9 +108,10 @@ export function PoseEditor(props: PoseEditorProps) {
           />
         </g>
       </svg>
-      <p className="keyboardHelp" id="pose-editor-help">
-        Tabで部位を選択、矢印キーで調整、Shift併用で大きく調整、 Escapeで解除
-      </p>
+      <div className="editorStatusFixed" role="status" aria-live="polite">
+        {pointer.status ?? '体の部位を選択してポーズを編集'}
+      </div>
+      <p className="editorHelp">最後に選択した部位が最前面に表示されます</p>
     </div>
   );
 }

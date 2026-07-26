@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { PoseEditor } from '../../src/editor';
 import { standingPoseFixture } from '../fixtures/standingPose';
 
@@ -19,7 +19,19 @@ function renderEditor() {
 }
 
 describe('PoseEditor accessibility', () => {
-  it('labels the editor and every focusable handle in Japanese', () => {
+  beforeAll(() => {
+    class TestPointerEvent extends MouseEvent {
+      readonly pointerId: number;
+
+      constructor(type: string, init: PointerEventInit = {}) {
+        super(type, init);
+        this.pointerId = init.pointerId ?? 0;
+      }
+    }
+    vi.stubGlobal('PointerEvent', TestPointerEvent);
+  });
+
+  it('labels the editor and pointer-only handles in Japanese', () => {
     renderEditor();
 
     expect(
@@ -34,10 +46,10 @@ describe('PoseEditor accessibility', () => {
       screen.getByRole('button', { name: '左手をIKで移動' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: '左肘を回転' }),
-    ).toBeInTheDocument();
+      screen.getAllByRole('button', { name: '左上腕を回転' }),
+    ).toHaveLength(2);
     screen.getAllByRole('button').forEach((handle) => {
-      expect(handle).toHaveAttribute('tabindex', '0');
+      expect(handle).toHaveAttribute('tabindex', '-1');
       expect(handle).toHaveAccessibleName();
     });
     expect(
@@ -45,16 +57,12 @@ describe('PoseEditor accessibility', () => {
     ).toHaveAttribute('aria-hidden', 'true');
   });
 
-  it('exposes selection through aria-pressed and follows DOM tab order', () => {
+  it('exposes pointer selection through aria-pressed', () => {
     renderEditor();
     const torso = screen.getByRole('button', { name: '胴体を移動' });
-    const rotation = screen.getByRole('button', { name: '胴体を回転' });
 
-    fireEvent.focus(torso);
+    fireEvent.pointerDown(torso, { pointerId: 1, button: 0 });
     expect(torso).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getAllByRole('button').indexOf(rotation)).toBeGreaterThan(
-      screen.getAllByRole('button').indexOf(torso),
-    );
   });
 
   it('removes disabled controls from the tab sequence', () => {
@@ -78,6 +86,7 @@ describe('PoseEditor accessibility', () => {
     );
     screen.getAllByRole('button').forEach((handle) => {
       expect(handle).toHaveAttribute('tabindex', '-1');
+      expect(handle).toHaveAttribute('aria-disabled', 'true');
     });
   });
 });

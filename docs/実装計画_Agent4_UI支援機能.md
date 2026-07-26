@@ -175,3 +175,15 @@ public/
 - LLM候補を中央editor直下、スケッチ候補を右sketch直下のgrid slotへ分離する。
 - 候補入力元の競合時は背景を暗くしたmodal dialogを表示し、候補選択前の上書きを防ぐ。
 - 記録同意`pending`は画面最下部の同意ボタンへ誘導し、`declined`とは文言を分ける。
+
+# ユーザーテスト後改善
+
+- 記録同意はアプリ起動時のmodalで必ず選択させ、選択前は背面を暗くして操作不能にする。同意文をローカル保存・外部非送信が明確な表現へ改め、自然言語の入力本文を記録するcheckboxは初期選択とする。
+- Toolbarを、最上部の「チュートリアル」「記録を見る」「アプリを終了」と、微調整枠内のUndo／Redo／姿勢リセット／人形Zoomへ分割する。記録確認と終了確認への導線は最上部に維持する。
+- 画像保存は完成preview内のPNG保存だけを提供し、JPEG保存UIを廃止する。
+- `GlobalToolbar`、`EditorToolbar`、`FinishedPreview`、`TelemetryConsent`のfocused testを追加・更新し、対象10 test、ESLint、Prettier、`git diff --check`の成功を確認した。
+
+# 第9版 最終表示調整
+
+- 完成previewと自然言語欄は固定分割高で切らず、内容に応じた縦幅を確保する。
+- 終了済み画面は中央flexで2文を近接配置し、不自然な大余白をなくす。

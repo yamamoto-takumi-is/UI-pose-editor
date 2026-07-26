@@ -103,16 +103,10 @@ export function LLMPanel({
 
   const connected = Boolean(health?.connected && health.codexAvailable);
   return (
-    <section className={styles.panel} aria-labelledby="llm-panel-title">
-      <h2 id="llm-panel-title">自然言語でポーズ候補を作る</h2>
-      <CompanionStatus
-        health={health}
-        checking={state === 'checking'}
-        onRetry={checkHealth}
-      />
+    <section className={styles.panel} aria-label="自然言語でポーズ作成">
       <p className={styles.reliabilityNote}>
         自然言語候補は、生成に時間がかかったり意図と異なったりする場合があります。
-        内容を確認してから適用してください。
+        稀にCodexからエラーが返ってくる可能性があります。内容を確認してから適用してください。
       </p>
       <label htmlFor="pose-intent">作りたいポーズ</label>
       <textarea
@@ -121,7 +115,7 @@ export function LLMPanel({
         maxLength={MAX_PROMPT_LENGTH}
         disabled={!connected || state === 'submitting'}
         onChange={(event) => setPrompt(event.target.value)}
-        placeholder="例：人物の右腕をもっと上げて"
+        placeholder="例：棒立ちの人のポーズ"
       />
       <span className={styles.counter}>
         {prompt.length}/{MAX_PROMPT_LENGTH}
@@ -155,6 +149,11 @@ export function LLMPanel({
       <p className={styles.note}>
         候補は確認後に選択できます。自動適用されません。
       </p>
+      <CompanionStatus
+        health={health}
+        checking={state === 'checking'}
+        onRetry={checkHealth}
+      />
     </section>
   );
 }

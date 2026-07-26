@@ -26,12 +26,16 @@
 }
 
 .finishedScreen {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.5rem;
   color: #f7f8fa;
   text-align: center;
 }
 
 .finishedScreen p {
-  margin: 0 0 8px;
+  margin: 0;
 }
 
 .finishedScreen h2 {

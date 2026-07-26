@@ -160,6 +160,7 @@ export interface PoseEditorProps {
   pose: PoseState;
   previewPose: PoseState | null;
   highlightedParts: readonly BodyPartId[];
+  renderOrder?: readonly BodyPartId[];
   zoom: number;
   constraintsEnabled?: boolean;
   disabled?: boolean;

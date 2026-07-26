@@ -5,12 +5,9 @@
 }
 
 .editorStatusFixed {
-  width: min(18rem, 100%);
-  margin-bottom: 0.5rem;
-  border: 1px solid #64748b;
-  padding: 0.45rem 0.75rem;
-  background: rgb(255 255 255 / 92%);
-  font-size: 0.9rem;
+  margin: 0.35rem 0 0;
+  color: #475569;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 
@@ -145,8 +142,8 @@
     sans-serif;
 }
 
-.keyboardHelp {
-  margin: 0.5rem 0 0;
+.editorHelp {
+  margin: 0.15rem 0 0;
   color: #475569;
   font-size: 0.875rem;
 }

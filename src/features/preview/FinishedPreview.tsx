@@ -6,6 +6,7 @@ export interface FinishedPreviewProps {
   textureId: string;
   onTextureChange(textureId: string): void;
   renderPose(pose: PoseState, textureUrl: string): React.ReactNode;
+  onExportPng?(): void;
 }
 
 export function FinishedPreview({
@@ -13,11 +14,17 @@ export function FinishedPreview({
   textureId,
   onTextureChange,
   renderPose,
+  onExportPng,
 }: FinishedPreviewProps) {
   const texture =
     TEXTURE_PRESETS.find((item) => item.id === textureId) ?? TEXTURE_PRESETS[0];
   return (
     <section aria-label="完成プレビュー">
+      {onExportPng ? (
+        <button type="button" onClick={onExportPng}>
+          PNG保存
+        </button>
+      ) : null}
       <div data-finished-preview>{renderPose(pose, texture.url)}</div>
       <fieldset>
         <legend>テクスチャ</legend>

@@ -95,7 +95,7 @@ async function dragSegmentFromNearLine(
   await page.mouse.up();
 }
 
-test('supports keyboard editing, history save, reset, and optional tutorial', async ({
+test('supports pointer editing, history save, reset, and optional tutorial', async ({
   page,
 }) => {
   await page.goto('/');
@@ -112,9 +112,10 @@ test('supports keyboard editing, history save, reset, and optional tutorial', as
     fullPage: true,
   });
 
-  const torsoHandle = page.locator('[data-handle="torso"]');
-  await torsoHandle.focus();
-  await torsoHandle.press('ArrowRight');
+  await dragSegmentFromNearLine(page, 'segment:leftUpperArm', {
+    x: -20,
+    y: 16,
+  });
   await expect(page.getByRole('button', { name: 'Undo' })).toBeEnabled();
 
   await page.getByRole('button', { name: '履歴に保存' }).click();
@@ -150,8 +151,10 @@ test('supports keyboard editing, history save, reset, and optional tutorial', as
   );
   await page.getByRole('button', { name: 'スキップ' }).click();
 
-  await torsoHandle.focus();
-  await torsoHandle.press('ArrowRight');
+  await dragSegmentFromNearLine(page, 'segment:leftUpperArm', {
+    x: 16,
+    y: -14,
+  });
   await page.getByRole('button', { name: '姿勢をリセット' }).click();
   await expect(
     page.getByRole('dialog', { name: '姿勢をリセットしますか？' }),
@@ -163,12 +166,12 @@ test('guards records without consent and confirms the terminal finish screen', a
   page,
 }) => {
   await page.goto('/');
-
-  await page.getByRole('button', { name: '記録を見る' }).click();
   await expect(
-    page.getByText('画面最下部の確認ボタンで同意してください'),
+    page.getByRole('dialog', { name: '操作ログの同意' }),
   ).toBeVisible();
-  await page.getByRole('button', { name: '閉じる' }).click();
+  await expect(
+    page.getByRole('checkbox', { name: '自然言語の入力本文も記録する' }),
+  ).toBeChecked();
 
   await page.getByRole('button', { name: '記録しない' }).click();
   await page.getByRole('button', { name: '記録を見る' }).click();
@@ -177,7 +180,7 @@ test('guards records without consent and confirms the terminal finish screen', a
   ).toBeVisible();
   await page.getByRole('button', { name: '閉じる' }).click();
 
-  await page.getByRole('button', { name: '終了' }).click();
+  await page.getByRole('button', { name: 'アプリを終了' }).click();
   await expect(
     page.getByRole('dialog', { name: 'セッションを終了しますか？' }),
   ).toBeVisible();
@@ -186,6 +189,21 @@ test('guards records without consent and confirms the terminal finish screen', a
   await expect(
     page.getByRole('heading', { name: 'タブを閉じてください' }),
   ).toBeVisible();
+  const [finishedMessage, closeTabHeading] = await Promise.all([
+    page.getByText('セッションを終了しました').boundingBox(),
+    page.getByRole('heading', { name: 'タブを閉じてください' }).boundingBox(),
+  ]);
+  expect(finishedMessage).not.toBeNull();
+  expect(closeTabHeading).not.toBeNull();
+  if (finishedMessage && closeTabHeading) {
+    expect(
+      closeTabHeading.y - (finishedMessage.y + finishedMessage.height),
+    ).toBeLessThanOrEqual(16);
+  }
+  await page.screenshot({
+    path: 'report/figures/finish-screen.png',
+    fullPage: true,
+  });
 });
 
 test('previews three fake Companion candidates and applies only on demand', async ({
@@ -236,6 +254,7 @@ test('previews three fake Companion candidates and applies only on demand', asyn
   );
 
   await page.goto('/');
+  await page.getByRole('button', { name: '記録しない' }).click();
   await expect(page.getByText('Codex Companion接続済み')).toBeVisible();
   await page.getByLabel('作りたいポーズ').fill('力強く走っている形');
   await page.getByRole('button', { name: '候補を生成' }).click();
@@ -278,6 +297,16 @@ test('previews three fake Companion candidates and applies only on demand', asyn
   await expect(
     candidateCards.first().locator('.candidate-description'),
   ).toHaveCSS('-webkit-line-clamp', '2');
+  const viewportFit = await page.evaluate(() => ({
+    clientWidth: document.documentElement.clientWidth,
+    scrollWidth: document.documentElement.scrollWidth,
+    clientHeight: document.documentElement.clientHeight,
+    scrollHeight: document.documentElement.scrollHeight,
+  }));
+  expect(viewportFit.scrollWidth).toBeLessThanOrEqual(viewportFit.clientWidth);
+  expect(viewportFit.scrollHeight).toBeLessThanOrEqual(
+    viewportFit.clientHeight,
+  );
   const llmWarningBoxes = await candidateCards
     .first()
     .locator('.candidate-warning')
@@ -291,6 +320,16 @@ test('previews three fake Companion candidates and applies only on demand', asyn
   expect(llmWarningBoxes[0]!.bottom).toBeLessThanOrEqual(
     llmWarningBoxes[1]!.top + 1,
   );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth <=
+          document.documentElement.clientWidth &&
+        document.documentElement.scrollHeight <=
+          document.documentElement.clientHeight,
+    ),
+  ).toBe(true);
   await page.screenshot({
     path: 'report/figures/llm-candidates-horizontal.png',
     fullPage: true,
@@ -339,6 +378,7 @@ test('recognizes a full-body sketch and offers candidates before applying', asyn
     });
   });
   await page.goto('/');
+  await page.getByRole('button', { name: '記録しない' }).click();
   const canvas = page.getByLabel('全身スケッチ入力');
   const box = await canvas.boundingBox();
   expect(box).not.toBeNull();
@@ -381,36 +421,9 @@ test('recognizes a full-body sketch and offers candidates before applying', asyn
   for (const stroke of strokes) await drawStroke(page, box, stroke);
 
   await page.getByRole('button', { name: '認識する' }).click();
-  await expect(page.getByRole('article').first()).toBeVisible();
-  const sketchCandidateDock = page.locator('.sketch-candidate-dock');
-  const [sketchDockBox, sketchPanelBox] = await Promise.all([
-    sketchCandidateDock.boundingBox(),
-    page.locator('.sketch-card').boundingBox(),
-  ]);
-  expect(sketchDockBox).not.toBeNull();
-  expect(sketchPanelBox).not.toBeNull();
-  if (sketchDockBox && sketchPanelBox) {
-    expect(sketchDockBox.y).toBeGreaterThanOrEqual(
-      sketchPanelBox.y + sketchPanelBox.height - 1,
-    );
-    expect(Math.abs(sketchDockBox.x - sketchPanelBox.x)).toBeLessThanOrEqual(1);
-    expect(
-      Math.abs(sketchDockBox.width - sketchPanelBox.width),
-    ).toBeLessThanOrEqual(1);
-  }
-  const warningBoxes = await sketchCandidateDock
-    .locator('.candidate-warning')
-    .evaluateAll((warnings) =>
-      warnings.map((warning) => {
-        const box = warning.getBoundingClientRect();
-        return { top: box.top, bottom: box.bottom };
-      }),
-    );
-  for (let index = 1; index < warningBoxes.length; index += 1) {
-    expect(warningBoxes[index - 1]!.bottom).toBeLessThanOrEqual(
-      warningBoxes[index]!.top + 1,
-    );
-  }
+  const applySketch = page.getByRole('button', { name: '適用する' });
+  await expect(applySketch).toBeEnabled();
+  await expect(page.locator('.sketch-candidate-dock')).toHaveCount(0);
   await page.screenshot({
     path: 'report/figures/sketch-candidate-slot.png',
     fullPage: true,
@@ -424,14 +437,8 @@ test('recognizes a full-body sketch and offers candidates before applying', asyn
   ]) {
     await expect(page.locator(`[data-overlay-id="${anchorId}"]`)).toBeVisible();
   }
-  await sketchCandidateDock.evaluate((element) => {
-    element.setAttribute('hidden', '');
-  });
   await page.locator('[data-tutorial-target="sketch"]').screenshot({
     path: 'report/figures/sketch-recognition-labels.png',
-  });
-  await sketchCandidateDock.evaluate((element) => {
-    element.removeAttribute('hidden');
   });
   await page.getByLabel('作りたいポーズ').fill('走るポーズ');
   await page.getByRole('button', { name: '候補を生成' }).click();
@@ -443,11 +450,17 @@ test('recognizes a full-body sketch and offers candidates before applying', asyn
   );
   await pendingDialog.getByRole('button', { name: '閉じる' }).click();
   await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
-  await page
-    .getByRole('article')
-    .first()
-    .getByRole('button', { name: '適用' })
-    .click();
+  const editorLeftArm = page.locator(
+    '[data-testid="character"] [data-part="leftUpperArm"]',
+  );
+  const beforeHover = await editorLeftArm.getAttribute('x2');
+  await applySketch.hover();
+  await expect(editorLeftArm).not.toHaveAttribute('x2', beforeHover ?? '');
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
+  await page.getByRole('heading', { name: '全身スケッチでポーズ作成' }).hover();
+  await expect(editorLeftArm).toHaveAttribute('x2', beforeHover ?? '');
+  await applySketch.hover();
+  await applySketch.click();
   await expect(page.getByRole('button', { name: 'Undo' })).toBeEnabled();
 });
 
@@ -486,10 +499,18 @@ test('can drag the same selected arm segment twice from its wide hit area', asyn
   }));
 
   expect(afterSecond).not.toEqual(afterFirst);
+  await expect(
+    page.locator('[data-testid="character"] [data-render-group]').last(),
+  ).toHaveAttribute('data-render-group', 'leftArm');
+  await expect(
+    page.locator('[data-export-pose="primary"] [data-preview-layer]').last(),
+  ).toHaveAttribute('data-preview-layer', 'leftArm');
   const editorBox = await page.getByTestId('pose-editor').boundingBox();
   expect(editorBox).not.toBeNull();
   if (editorBox) {
-    await page.mouse.click(editorBox.x + 8, editorBox.y + 8);
+    await page
+      .locator('.canvasBackground')
+      .click({ position: { x: 4, y: 4 }, force: true });
     await expect(
       page.locator('[data-handle="segment:leftUpperArm"]'),
     ).not.toHaveAttribute('data-selected', 'true');
@@ -501,11 +522,12 @@ test('can drag the same selected arm segment twice from its wide hit area', asyn
   await expect(undo).toBeDisabled();
 });
 
-test('exports PNG and JPEG and remains usable at a 200-percent equivalent viewport', async ({
+test('exports PNG and remains usable at a 200-percent equivalent viewport', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 720, height: 450 });
   await page.goto('/');
+  await page.getByRole('button', { name: '記録しない' }).click();
   const hasHorizontalOverflow = await page.evaluate(
     () =>
       document.documentElement.scrollWidth >
@@ -517,9 +539,7 @@ test('exports PNG and JPEG and remains usable at a 200-percent equivalent viewpo
   await page.getByRole('button', { name: 'PNG保存' }).click();
   await expect((await png).suggestedFilename()).toBe('pose-canvas.png');
 
-  const jpeg = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'JPEG保存' }).click();
-  await expect((await jpeg).suggestedFilename()).toBe('pose-canvas.jpeg');
+  await expect(page.getByRole('button', { name: 'JPEG保存' })).toHaveCount(0);
 });
 
 test('keeps the compact preview-editor-sketch layout at 1024 pixels', async ({
@@ -538,6 +558,13 @@ test('keeps the compact preview-editor-sketch layout at 1024 pixels', async ({
   await expect(editor).toBeVisible();
   await expect(sketch).toBeVisible();
   await expect(llm).toBeVisible();
+  await expect(page.getByText('保存した姿勢はありません。')).toBeVisible();
+  await expect(
+    page.getByText('Codex Companion', { exact: false }).last(),
+  ).toBeVisible();
+  await page.getByRole('button', { name: '履歴に保存' }).click();
+  await expect(page.getByText('姿勢 1')).toBeVisible();
+  await expect(page.getByRole('button', { name: '全体表示' })).toHaveCount(0);
   const previewArms = preview.locator('[data-preview-arm]');
   await expect(previewArms).toHaveCount(2);
   for (const arm of await previewArms.all()) {
@@ -564,12 +591,81 @@ test('keeps the compact preview-editor-sketch layout at 1024 pixels', async ({
   expect(editorBox.x).toBeLessThan(sketchBox.x);
   expect(llmBox.x).toBeCloseTo(previewBox.x, 0);
   expect(llmBox.y).toBeGreaterThan(previewBox.y);
+  expect(Math.abs(editorBox.height - sketchBox.height)).toBeLessThanOrEqual(1);
+  const [savedPoseBox, companionStatusBox] = await Promise.all([
+    page.getByText('姿勢 1').boundingBox(),
+    page.getByText('Codex Companion', { exact: false }).last().boundingBox(),
+  ]);
+  expect(savedPoseBox).not.toBeNull();
+  expect(companionStatusBox).not.toBeNull();
+  if (savedPoseBox) {
+    expect(savedPoseBox.y + savedPoseBox.height).toBeLessThanOrEqual(
+      previewBox.y + previewBox.height,
+    );
+  }
+  if (companionStatusBox) {
+    expect(
+      companionStatusBox.y + companionStatusBox.height,
+    ).toBeLessThanOrEqual(llmBox.y + llmBox.height);
+  }
+  expect(
+    await preview.evaluate(
+      (element) => element.scrollHeight <= element.clientHeight + 1,
+    ),
+  ).toBe(true);
+  expect(
+    await llm.evaluate(
+      (element) => element.scrollHeight <= element.clientHeight + 1,
+    ),
+  ).toBe(true);
+  const editorStatus = page.locator('.editorStatusFixed');
+  await expect(editorStatus).toHaveCSS('border-top-width', '0px');
+  const [canvasBox, editorStatusBox] = await Promise.all([
+    page.getByTestId('pose-editor').boundingBox(),
+    editorStatus.boundingBox(),
+  ]);
+  expect(canvasBox).not.toBeNull();
+  expect(editorStatusBox).not.toBeNull();
+  if (canvasBox && editorStatusBox) {
+    expect(editorStatusBox.y).toBeGreaterThanOrEqual(
+      canvasBox.y + canvasBox.height,
+    );
+  }
+  const editorHelpBox = await page.locator('.editorHelp').boundingBox();
+  expect(editorHelpBox).not.toBeNull();
+  if (editorHelpBox) {
+    expect(editorHelpBox.y + editorHelpBox.height).toBeLessThanOrEqual(
+      editorBox.y + editorBox.height,
+    );
+  }
+  for (const title of [
+    '完成プレビュー',
+    'マウスで微調整',
+    '全身スケッチでポーズ作成',
+    '自然言語でポーズ作成',
+  ]) {
+    const heading = page.getByRole('heading', { name: title });
+    await expect(heading).toHaveCSS('color', 'rgb(0, 95, 204)');
+    expect(
+      Number.parseInt(
+        await heading.evaluate((node) => getComputedStyle(node).fontWeight),
+        10,
+      ),
+    ).toBeGreaterThanOrEqual(700);
+  }
   expect(sketchBox.width).toBeGreaterThan(previewBox.width);
   expect(
     await page.evaluate(
       () =>
         document.documentElement.scrollWidth <=
         document.documentElement.clientWidth,
+    ),
+  ).toBe(true);
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollHeight <=
+        document.documentElement.clientHeight,
     ),
   ).toBe(true);
   await page.screenshot({

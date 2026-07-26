@@ -23,11 +23,7 @@ export function SketchCanvas({
   const hasInput = strokes.length > 0 || activePoints.length > 0;
   return (
     <div className={styles.canvasFrame}>
-      {!hasInput && (
-        <p className={styles.instruction}>
-          全身を描いてください。線の順序は自由です
-        </p>
-      )}
+      {!hasInput && <p className={styles.instruction}>全身を描いてください</p>}
       <svg
         className={styles.canvas}
         viewBox="0 0 360 420"

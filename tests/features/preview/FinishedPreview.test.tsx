@@ -40,3 +40,31 @@ test('falls back to paper when a saved texture id is unavailable', () => {
   expect(screen.getByRole('radio', { name: '紙' })).toBeChecked();
   expect(screen.getByText(/textures\/paper\.svg$/)).toBeInTheDocument();
 });
+
+test('offers PNG export inside the finished preview when configured', () => {
+  const exportPng = vi.fn();
+  const { rerender } = render(
+    <FinishedPreview
+      pose={pose()}
+      textureId="paper"
+      onTextureChange={() => undefined}
+      renderPose={() => null}
+      onExportPng={exportPng}
+    />,
+  );
+
+  fireEvent.click(screen.getByRole('button', { name: 'PNG保存' }));
+  expect(exportPng).toHaveBeenCalledTimes(1);
+
+  rerender(
+    <FinishedPreview
+      pose={pose()}
+      textureId="paper"
+      onTextureChange={() => undefined}
+      renderPose={() => null}
+    />,
+  );
+  expect(
+    screen.queryByRole('button', { name: 'PNG保存' }),
+  ).not.toBeInTheDocument();
+});

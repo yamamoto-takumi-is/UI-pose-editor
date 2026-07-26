@@ -25,6 +25,12 @@ const recognizer: SketchRecognizer = {
   })),
 };
 
+const emptyRecognitionResult = {
+  candidates: [],
+  overlay: [],
+  warnings: [],
+};
+
 function drawStroke(canvas: HTMLElement, offset = 0) {
   fireEvent.pointerDown(canvas, {
     pointerId: 1,
@@ -119,14 +125,13 @@ describe('SketchPanel', () => {
       <SketchPanel basePose={basePose} onApplyCandidate={() => undefined} />,
     );
     const canvas = screen.getByRole('img', { name: '全身スケッチ入力' });
+    expect(screen.getByText('全身を描いてください')).toBeInTheDocument();
     expect(
-      screen.getByText('全身を描いてください。線の順序は自由です'),
+      screen.getByText('全身をかかないとうまく認識されないので注意'),
     ).toBeInTheDocument();
 
     drawStroke(canvas);
-    expect(
-      screen.queryByText('全身を描いてください。線の順序は自由です'),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText('全身を描いてください')).not.toBeInTheDocument();
     expect(screen.getByText('1 本の線')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: '1本戻す' }));
@@ -138,22 +143,91 @@ describe('SketchPanel', () => {
     expect(screen.getByText('0 本の線')).toBeInTheDocument();
   });
 
-  it('never applies recognition automatically', () => {
+  it('keeps apply disabled until recognition and applies the primary candidate', () => {
     const onApply = vi.fn();
+    const onRecognition = vi.fn();
     render(
       <SketchPanel
         basePose={basePose}
         recognizer={recognizer}
         onApplyCandidate={onApply}
+        onRecognition={onRecognition}
       />,
     );
+    const applyButton = screen.getByRole('button', { name: '適用する' });
+    expect(applyButton).toBeDisabled();
+
     drawStroke(screen.getByRole('img', { name: '全身スケッチ入力' }));
     fireEvent.click(screen.getByRole('button', { name: '認識する' }));
 
     expect(onApply).not.toHaveBeenCalled();
-    expect(screen.getByText(/信頼度 50%/)).toHaveTextContent('認識が不確か');
-    fireEvent.click(screen.getByRole('button', { name: 'この候補を適用' }));
+    expect(applyButton).toBeEnabled();
+    expect(screen.queryByText(/信頼度 50%/)).not.toBeInTheDocument();
+
+    fireEvent.click(applyButton);
     expect(onApply).toHaveBeenCalledWith(candidate);
+    expect(onRecognition).toHaveBeenLastCalledWith(emptyRecognitionResult);
+    expect(applyButton).toBeDisabled();
+  });
+
+  it('previews the primary candidate only while apply is hovered or focused', () => {
+    const onPreview = vi.fn();
+    render(
+      <SketchPanel
+        basePose={basePose}
+        recognizer={recognizer}
+        onPreviewCandidate={onPreview}
+        onApplyCandidate={() => undefined}
+      />,
+    );
+    drawStroke(screen.getByRole('img', { name: '全身スケッチ入力' }));
+    fireEvent.click(screen.getByRole('button', { name: '認識する' }));
+    const applyButton = screen.getByRole('button', { name: '適用する' });
+
+    fireEvent.mouseEnter(applyButton);
+    expect(onPreview).toHaveBeenLastCalledWith(candidate);
+    fireEvent.mouseLeave(applyButton);
+    expect(onPreview).toHaveBeenLastCalledWith(null);
+
+    fireEvent.focus(applyButton);
+    expect(onPreview).toHaveBeenLastCalledWith(candidate);
+    fireEvent.blur(applyButton);
+    expect(onPreview).toHaveBeenLastCalledWith(null);
+  });
+
+  it('clears a preview before re-recognition, undo, and clear', () => {
+    const onPreview = vi.fn();
+    const onRecognition = vi.fn();
+    render(
+      <SketchPanel
+        basePose={basePose}
+        recognizer={recognizer}
+        onPreviewCandidate={onPreview}
+        onApplyCandidate={() => undefined}
+        onRecognition={onRecognition}
+      />,
+    );
+    const canvas = screen.getByRole('img', { name: '全身スケッチ入力' });
+    const recognizeButton = screen.getByRole('button', { name: '認識する' });
+    drawStroke(canvas);
+    fireEvent.click(recognizeButton);
+    const applyButton = screen.getByRole('button', { name: '適用する' });
+    fireEvent.mouseEnter(applyButton);
+
+    fireEvent.click(recognizeButton);
+    expect(onPreview).toHaveBeenLastCalledWith(null);
+
+    fireEvent.mouseEnter(applyButton);
+    fireEvent.click(screen.getByRole('button', { name: '1本戻す' }));
+    expect(onPreview).toHaveBeenLastCalledWith(null);
+    expect(onRecognition).toHaveBeenLastCalledWith(emptyRecognitionResult);
+
+    drawStroke(canvas);
+    fireEvent.click(recognizeButton);
+    fireEvent.mouseEnter(applyButton);
+    fireEvent.click(screen.getByRole('button', { name: 'スケッチを消去' }));
+    expect(onPreview).toHaveBeenLastCalledWith(null);
+    expect(onRecognition).toHaveBeenLastCalledWith(emptyRecognitionResult);
   });
 
   it('does not recognize while another candidate source is unresolved', () => {

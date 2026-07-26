@@ -17,7 +17,6 @@ interface HandlesProps {
   positions: JointPositions;
   selection: EditorSelection | null;
   disabled: boolean;
-  onSelectionChange(selection: EditorSelection): void;
 }
 
 function isSelected(
@@ -31,7 +30,6 @@ function HandleGroup({
   handle,
   selection,
   disabled,
-  onSelectionChange,
   children,
 }: HandlesProps & {
   handle: HandleDefinition;
@@ -41,18 +39,13 @@ function HandleGroup({
   return (
     <g
       role="button"
-      tabIndex={disabled ? -1 : 0}
+      tabIndex={-1}
       aria-label={handle.label}
       aria-pressed={selected}
+      aria-disabled={disabled}
       data-handle={handle.id}
       data-selected={selected || undefined}
       className="handleGroup"
-      onFocus={() => onSelectionChange(handle.selection)}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          onSelectionChange(handle.selection);
-        }
-      }}
     >
       {children}
     </g>
@@ -66,6 +59,12 @@ export function Handles(props: HandlesProps) {
     x: (p.torsoTopLeft.x + p.torsoTopRight.x) / 2,
     y: (p.torsoTopLeft.y + p.torsoTopRight.y) / 2 - 52,
   };
+  const headRadius =
+    Math.max(
+      12,
+      Math.hypot(p.headCenter.x - p.neckBase.x, p.headCenter.y - p.neckBase.y) *
+        0.55,
+    ) + 12;
 
   return (
     <>
@@ -139,7 +138,7 @@ export function Handles(props: HandlesProps) {
           <circle
             cx={p.headCenter.x}
             cy={p.headCenter.y}
-            r="24"
+            r={headRadius}
             className="hitArea"
           />
         </HandleGroup>

@@ -12,9 +12,11 @@ export function TelemetryConsent({ onDecision }: TelemetryConsentProps) {
         onDecision(true, data.get('includePrompt') === 'on');
       }}
     >
-      <p>匿名の操作記録をこの端末だけに保存します。外部には送信しません。</p>
+      <p>
+        匿名の操作記録を記録してもよろしいでしょうか？外部には送信せず、この端末だけに保存します。
+      </p>
       <label>
-        <input name="includePrompt" type="checkbox" />
+        <input name="includePrompt" type="checkbox" defaultChecked />
         自然言語の入力本文も記録する
       </label>
       <button type="submit">同意する</button>

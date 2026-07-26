@@ -32,6 +32,22 @@ describe('LLMPanel without Companion', () => {
     expect(
       screen.getByText(/生成に時間がかかったり意図と異なったり/),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(/稀にCodexからエラーが返ってくる可能性があります/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByPlaceholderText('例：棒立ちの人のポーズ'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', {
+        name: '自然言語でポーズ候補を作る',
+      }),
+    ).not.toBeInTheDocument();
+
+    const panel = screen.getByRole('region', {
+      name: '自然言語でポーズ作成',
+    });
+    expect(panel.lastElementChild).toHaveAttribute('role', 'status');
   });
 
   it('does not call Companion when another candidate source is unresolved', async () => {

@@ -68,7 +68,7 @@ p {
 
 .app-shell {
   min-height: 100vh;
-  padding: clamp(0.65rem, 1.5vw, 1.5rem);
+  padding: clamp(0.4rem, 0.8vw, 0.75rem);
   background:
     linear-gradient(90deg, rgb(31 41 55 / 5%) 1px, transparent 1px),
     linear-gradient(rgb(31 41 55 / 5%) 1px, transparent 1px), #edf1f4;
@@ -77,11 +77,11 @@ p {
 
 .product-header {
   display: grid;
-  grid-template-columns: minmax(15rem, 0.55fr) minmax(34rem, 1.45fr);
-  gap: 0.7rem;
+  grid-template-columns: minmax(11rem, 0.35fr) minmax(30rem, 1.65fr);
+  gap: 0.5rem;
   max-width: 1600px;
-  margin: 0 auto 0.7rem;
-  align-items: end;
+  margin: 0 auto 0.5rem;
+  align-items: center;
 }
 
 .eyebrow,
@@ -94,10 +94,11 @@ p {
 }
 
 h1 {
-  margin-bottom: 0.35rem;
-  font-size: clamp(2rem, 4vw, 4.25rem);
-  line-height: 0.88;
-  letter-spacing: -0.06em;
+  margin: 0;
+  color: #1f2937;
+  font-size: clamp(1.65rem, 2.4vw, 2.5rem);
+  line-height: 1;
+  letter-spacing: -0.04em;
 }
 
 .product-intro {
@@ -122,7 +123,7 @@ h1 {
 .editor-card,
 .preview-card,
 .input-card {
-  padding: 0.75rem;
+  padding: 0.6rem;
 }
 
 .toolbar-card [role='toolbar'] {
@@ -133,8 +134,12 @@ h1 {
 }
 
 .toolbar-card button {
-  min-height: 2.25rem;
-  padding: 0.42rem 0.55rem;
+  min-height: 2.1rem;
+  padding: 0.34rem 0.52rem;
+}
+
+.global-toolbar-card [role='toolbar'] {
+  justify-content: flex-start;
 }
 
 .toolbar-card [role='group'] {
@@ -168,7 +173,7 @@ h1 {
   grid-template-areas:
     'preview editor sketch'
     'preview llm-candidates sketch-candidates';
-  gap: 0.7rem;
+  gap: 0.35rem 0.6rem;
   max-width: 1600px;
   margin: 0 auto;
   align-items: start;
@@ -176,16 +181,104 @@ h1 {
 
 .editor-card {
   grid-area: editor;
+  display: flex;
+  flex-direction: column;
+}
+
+.editor-card,
+.sketch-card {
+  height: clamp(32rem, calc(100vh - 13rem), 39rem);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.workspace.has-llm-candidates .editor-card,
+.workspace.has-llm-candidates .sketch-card {
+  height: clamp(25rem, calc(100vh - 20rem), 36rem);
+}
+
+.workspace.has-llm-candidates .editor-card .poseCanvas,
+.workspace.has-llm-candidates .sketch-card [role='img'] {
+  height: clamp(16rem, calc(100vh - 31rem), 26rem);
 }
 
 .side-column {
   grid-area: preview;
   display: grid;
-  gap: 0.7rem;
+  grid-template-rows: max-content max-content;
+  height: auto;
+  min-height: 0;
+  align-self: stretch;
+  gap: 0.5rem;
 }
 
 .sketch-card {
   grid-area: sketch;
+}
+
+.preview-card,
+.llm-card {
+  min-height: 0;
+  overflow: visible;
+}
+
+.side-column {
+  font-size: 0.78rem;
+}
+
+.side-column button {
+  min-height: 1.85rem;
+  padding: 0.28rem 0.45rem;
+}
+
+.side-column .section-heading {
+  gap: 0.35rem;
+  margin-bottom: 0.35rem;
+}
+
+.preview-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.preview-actions button {
+  min-height: 1.55rem;
+  padding-block: 0.15rem;
+  font-size: 0.68rem;
+}
+
+.preview-card {
+  font-size: 0.7rem;
+}
+
+.preview-card .panel-title {
+  font-size: 0.95rem !important;
+}
+
+.sketch-card > section {
+  height: 100%;
+}
+
+.editor-card .poseCanvas,
+.sketch-card [role='img'] {
+  height: clamp(22rem, calc(100vh - 24rem), 30rem);
+  max-height: none;
+  aspect-ratio: auto;
+}
+
+.editor-card .poseEditor {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.editor-card .poseCanvas {
+  flex: 1;
+  min-height: 0;
+  height: auto;
 }
 
 .llm-candidate-dock {
@@ -223,6 +316,20 @@ h1 {
   line-height: 1;
 }
 
+.panel-title {
+  margin: 0;
+  color: #005fcc;
+  font-size: clamp(1.05rem, 1.45vw, 1.4rem) !important;
+  font-weight: 900;
+  line-height: 1.15 !important;
+}
+
+.safety-warning {
+  color: #a24700;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
 .mode-chip {
   flex: none;
   border: 1px solid #52606d;
@@ -245,7 +352,7 @@ h1 {
 .finished-pose {
   display: block;
   width: 100%;
-  max-height: 13rem;
+  max-height: 4.25rem;
   border: 1px solid #c4ccd5;
   border-radius: 0.55rem;
 }
@@ -253,21 +360,25 @@ h1 {
 [aria-label='完成プレビュー'] fieldset {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.6rem;
-  margin: 0.75rem 0;
+  gap: 0.18rem;
+  margin: 0.3rem 0;
   border: 0;
   padding: 0;
 }
 
 [aria-label='完成プレビュー'] label {
   display: inline-flex;
-  gap: 0.3rem;
+  gap: 0.12rem;
   align-items: center;
 }
 
 [aria-label='保存した姿勢'] {
   border-top: 1px solid #c4ccd5;
-  padding-top: 0.8rem;
+  padding-top: 0.3rem;
+}
+
+[aria-label='保存した姿勢'] > p {
+  margin-bottom: 0;
 }
 
 [aria-label='保存した姿勢'] [role='list'] {
@@ -293,7 +404,7 @@ h1 {
   position: static;
   min-width: 0;
   margin: 0;
-  padding: 0.6rem;
+  padding: 0.4rem;
   align-self: start;
 }
 
@@ -318,7 +429,7 @@ h1 {
   align-content: center;
   border: 1px solid #9ba8b6;
   border-radius: 0.55rem;
-  padding: 0.55rem 0.65rem;
+  padding: 0.4rem 0.5rem;
   background: #fff;
 }
 
@@ -402,22 +513,36 @@ h1 {
 }
 
 .consent-card {
-  max-width: 1600px;
-  margin: 1rem auto 0;
-  padding: 0.8rem 1rem;
+  max-width: 42rem;
+  margin: 0;
+  padding: 1.25rem;
   border-left: 5px solid #005fcc;
 }
 
 .consent-card form {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
   gap: 0.75rem;
-  align-items: center;
 }
 
 .consent-card p {
-  flex: 1 1 28rem;
   margin: 0;
+}
+
+.consent-gate {
+  position: fixed;
+  z-index: 45;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(31 41 55 / 72%);
+}
+
+.consent-gate .consent-card {
+  position: static;
+  width: min(42rem, calc(100vw - 2rem));
+  transform: none;
+  box-shadow: 0 18px 60px rgb(0 0 0 / 35%);
 }
 
 [role='dialog']:not(.tutorial-dialog) {

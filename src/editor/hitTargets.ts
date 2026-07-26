@@ -62,6 +62,21 @@ export const effectorIds = Object.keys(
 ) as EndEffectorId[];
 
 export function jointHandle(joint: JointId): HandleDefinition {
+  const parentSegment = {
+    leftElbow: 'leftUpperArm',
+    rightElbow: 'rightUpperArm',
+    leftKnee: 'leftThigh',
+    rightKnee: 'rightThigh',
+  } as const;
+  const segment = parentSegment[joint as keyof typeof parentSegment];
+  if (segment) {
+    return {
+      id: `joint:${joint}`,
+      label: `${japaneseSegmentNames[segment]}を回転`,
+      selection: { kind: 'segment', segment },
+      selectedPart: segment,
+    };
+  }
   return {
     id: `joint:${joint}`,
     label: `${japaneseJointNames[joint]}を回転`,

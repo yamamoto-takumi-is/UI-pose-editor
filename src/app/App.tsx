@@ -2,6 +2,7 @@ import { useCallback, useMemo, useReducer, useRef, useState } from 'react';
 import type {
   BodyPartId,
   ConstraintFeedback,
+  EditorSelection,
   PoseCandidate,
   PoseCommitSource,
   PoseState,
@@ -10,15 +11,16 @@ import { computeJointPositions, createStandingPose } from '../core';
 import { PoseEditor } from '../editor';
 import {
   CandidateTray,
+  EditorToolbar,
   FinishFlow,
   FinishedPreview,
+  GlobalToolbar,
   PendingCandidateDialog,
   ResetDialog,
   SavedPoseGallery,
   SessionSummaryDialog,
   TelemetryConsent,
   TelemetryRecorder,
-  Toolbar,
   Tutorial,
   addSavedPose,
   createPoseHistory,
@@ -45,6 +47,44 @@ const PREVIEW_EDGE: Record<string, string> = {
   dots: '#9c5b2d',
 };
 
+const DEFAULT_RENDER_ORDER: readonly BodyPartId[] = [
+  'leftArm',
+  'rightArm',
+  'leftLeg',
+  'rightLeg',
+  'neck',
+  'torso',
+  'head',
+];
+
+function renderGroupForSelection(
+  selection: EditorSelection | null,
+): BodyPartId | null {
+  if (!selection) return null;
+  if (selection.kind === 'torso') return 'torso';
+  const part =
+    selection.kind === 'joint'
+      ? selection.joint
+      : selection.kind === 'segment'
+        ? selection.segment
+        : selection.effector;
+  if (
+    part.startsWith('left') &&
+    /(Shoulder|Elbow|UpperArm|Forearm|Hand)/.test(part)
+  )
+    return 'leftArm';
+  if (
+    part.startsWith('right') &&
+    /(Shoulder|Elbow|UpperArm|Forearm|Hand)/.test(part)
+  )
+    return 'rightArm';
+  if (part.startsWith('left') && /(Hip|Knee|Thigh|Shin|Foot)/.test(part))
+    return 'leftLeg';
+  if (part.startsWith('right') && /(Hip|Knee|Thigh|Shin|Foot)/.test(part))
+    return 'rightLeg';
+  return part === 'waist' ? 'torso' : part;
+}
+
 function id(prefix: string) {
   return `${prefix}-${crypto.randomUUID()}`;
 }
@@ -53,7 +93,11 @@ function patternMarkup(): string {
   return '<defs><filter id="preview-shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="7" dy="10" stdDeviation="9" flood-color="#253447" flood-opacity=".22"/></filter><linearGradient id="preview-shade" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".48" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#26384d" stop-opacity=".3"/></linearGradient><pattern id="paper-pattern" width="28" height="28" patternUnits="userSpaceOnUse"><rect width="28" height="28" fill="#f4e7c7"/><path d="M0 7H28M0 21H28" stroke="#c8b58e" stroke-width="1.5"/></pattern><pattern id="stripes-pattern" width="32" height="32" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="16" height="32" fill="#8fc2ec"/><rect x="16" width="16" height="32" fill="#dcecff"/></pattern><pattern id="dots-pattern" width="28" height="28" patternUnits="userSpaceOnUse"><rect width="28" height="28" fill="#f6cf98"/><circle cx="7" cy="7" r="4" fill="#236ebd"/><circle cx="21" cy="21" r="4" fill="#b65522"/></pattern></defs>';
 }
 
-function poseSvgMarkup(pose: PoseState, textureId: string): string {
+function poseSvgMarkup(
+  pose: PoseState,
+  textureId: string,
+  renderOrder: readonly BodyPartId[] = DEFAULT_RENDER_ORDER,
+): string {
   const { points: p } = computeJointPositions(pose);
   const armLimbs = [
     ['leftShoulder', 'leftElbow', 'leftHand'],
@@ -81,15 +125,52 @@ function poseSvgMarkup(pose: PoseState, textureId: string): string {
     attribute: string,
   ) =>
     `<polyline points="${points(ids)}" fill="none" stroke="${edge}" stroke-width="${width + 10}" stroke-linecap="round" stroke-linejoin="round"/><polyline ${attribute} points="${points(ids)}" fill="none" stroke="${textureFill}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${points(ids)}" fill="none" stroke="url(#preview-shade)" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" opacity=".45"/>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800">${patternMarkup()}<rect data-preview-background="" width="800" height="800" fill="${PREVIEW_BACKGROUND}"/><g filter="url(#preview-shadow)">${armLimbs.map((ids) => limb(ids, ARM_CAPSULE_WIDTH, 'data-preview-arm=""')).join('')}${legLimbs.map((ids) => limb(ids, LEG_CAPSULE_WIDTH, 'data-preview-leg=""')).join('')}${limb(['neckBase', 'headCenter'], NECK_CAPSULE_WIDTH, 'data-preview-neck=""')}<polygon data-preview-torso="" points="${torso}" fill="${textureFill}" stroke="${edge}" stroke-width="10"/><polygon points="${torso}" fill="url(#preview-shade)" opacity=".42"/><circle cx="${p.headCenter.x}" cy="${p.headCenter.y}" r="48" fill="${textureFill}" stroke="${edge}" stroke-width="8"/><circle cx="${p.headCenter.x}" cy="${p.headCenter.y}" r="48" fill="url(#preview-shade)" opacity=".42"/></g></svg>`;
+  const layers: Record<string, string> = {
+    leftArm: limb(
+      armLimbs[0],
+      ARM_CAPSULE_WIDTH,
+      'data-preview-arm="" data-preview-layer="leftArm"',
+    ),
+    rightArm: limb(
+      armLimbs[1],
+      ARM_CAPSULE_WIDTH,
+      'data-preview-arm="" data-preview-layer="rightArm"',
+    ),
+    leftLeg: limb(
+      legLimbs[0],
+      LEG_CAPSULE_WIDTH,
+      'data-preview-leg="" data-preview-layer="leftLeg"',
+    ),
+    rightLeg: limb(
+      legLimbs[1],
+      LEG_CAPSULE_WIDTH,
+      'data-preview-leg="" data-preview-layer="rightLeg"',
+    ),
+    neck: limb(
+      ['neckBase', 'headCenter'],
+      NECK_CAPSULE_WIDTH,
+      'data-preview-neck="" data-preview-layer="neck"',
+    ),
+    torso: `<g data-preview-layer="torso"><polygon data-preview-torso="" points="${torso}" fill="${textureFill}" stroke="${edge}" stroke-width="10"/><polygon points="${torso}" fill="url(#preview-shade)" opacity=".42"/></g>`,
+    head: `<g data-preview-layer="head"><circle cx="${p.headCenter.x}" cy="${p.headCenter.y}" r="48" fill="${textureFill}" stroke="${edge}" stroke-width="8"/><circle cx="${p.headCenter.x}" cy="${p.headCenter.y}" r="48" fill="url(#preview-shade)" opacity=".42"/></g>`,
+  };
+  const ordered = [
+    ...DEFAULT_RENDER_ORDER.filter((part) => !renderOrder.includes(part)),
+    ...renderOrder,
+  ]
+    .map((part) => layers[part] ?? '')
+    .join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800">${patternMarkup()}<rect data-preview-background="" width="800" height="800" fill="${PREVIEW_BACKGROUND}"/><g filter="url(#preview-shadow)">${ordered}</g></svg>`;
 }
 
 function PosePreviewSvg({
   pose,
   textureId,
+  renderOrder,
 }: {
   pose: PoseState;
   textureId: string;
+  renderOrder: readonly BodyPartId[];
 }) {
   const { points: p } = computeJointPositions(pose);
   const torso = [
@@ -111,6 +192,117 @@ function PosePreviewSvg({
   const edge = PREVIEW_EDGE[textureId] ?? PREVIEW_EDGE.paper;
   const points = (limb: readonly { x: number; y: number }[]) =>
     limb.map((point) => `${point.x},${point.y}`).join(' ');
+  const limbLayers: Record<
+    string,
+    { points: readonly { x: number; y: number }[]; width: number; kind: string }
+  > = {
+    leftArm: { points: armLimbs[0], width: ARM_CAPSULE_WIDTH, kind: 'arm' },
+    rightArm: { points: armLimbs[1], width: ARM_CAPSULE_WIDTH, kind: 'arm' },
+    leftLeg: { points: legLimbs[0], width: LEG_CAPSULE_WIDTH, kind: 'leg' },
+    rightLeg: { points: legLimbs[1], width: LEG_CAPSULE_WIDTH, kind: 'leg' },
+  };
+  const orderedLayers = [
+    ...DEFAULT_RENDER_ORDER.filter((part) => !renderOrder.includes(part)),
+    ...renderOrder,
+  ];
+  const renderLayer = (part: BodyPartId) => {
+    const layer = limbLayers[part];
+    if (layer) {
+      return (
+        <g key={part} data-preview-layer={part}>
+          <polyline
+            points={points(layer.points)}
+            fill="none"
+            stroke={edge}
+            strokeWidth={layer.width + 10}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <polyline
+            {...(layer.kind === 'arm'
+              ? { 'data-preview-arm': '' }
+              : { 'data-preview-leg': '' })}
+            points={points(layer.points)}
+            fill="none"
+            stroke={`url(#${textureId}-pattern)`}
+            strokeWidth={layer.width}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <polyline
+            points={points(layer.points)}
+            fill="none"
+            stroke="url(#preview-shade)"
+            strokeWidth={layer.width}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            opacity=".45"
+          />
+        </g>
+      );
+    }
+    if (part === 'neck') {
+      return (
+        <g key={part} data-preview-layer={part}>
+          <line
+            data-preview-neck=""
+            x1={p.neckBase.x}
+            y1={p.neckBase.y}
+            x2={p.headCenter.x}
+            y2={p.headCenter.y}
+            stroke={edge}
+            strokeWidth={NECK_CAPSULE_WIDTH + 10}
+            strokeLinecap="round"
+          />
+          <line
+            x1={p.neckBase.x}
+            y1={p.neckBase.y}
+            x2={p.headCenter.x}
+            y2={p.headCenter.y}
+            stroke={`url(#${textureId}-pattern)`}
+            strokeWidth={NECK_CAPSULE_WIDTH}
+            strokeLinecap="round"
+          />
+        </g>
+      );
+    }
+    if (part === 'torso') {
+      return (
+        <g key={part} data-preview-layer={part}>
+          <polygon
+            data-preview-torso=""
+            points={torso}
+            fill={`url(#${textureId}-pattern)`}
+            stroke={edge}
+            strokeWidth="10"
+          />
+          <polygon points={torso} fill="url(#preview-shade)" opacity=".42" />
+        </g>
+      );
+    }
+    if (part === 'head') {
+      return (
+        <g key={part} data-preview-layer={part}>
+          <circle
+            cx={p.headCenter.x}
+            cy={p.headCenter.y}
+            r="48"
+            fill={`url(#${textureId}-pattern)`}
+            stroke={edge}
+            strokeWidth="8"
+          />
+          <circle
+            cx={p.headCenter.x}
+            cy={p.headCenter.y}
+            r="48"
+            fill="url(#preview-shade)"
+            opacity=".42"
+          />
+        </g>
+      );
+    }
+    return null;
+  };
 
   return (
     <svg
@@ -177,110 +369,7 @@ function PosePreviewSvg({
         height="800"
         fill={PREVIEW_BACKGROUND}
       />
-      <g filter="url(#preview-shadow)">
-        {armLimbs.map((limb, index) => (
-          <g key={`arm-${index}`}>
-            <polyline
-              points={points(limb)}
-              fill="none"
-              stroke={edge}
-              strokeWidth={ARM_CAPSULE_WIDTH + 10}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <polyline
-              data-preview-arm=""
-              points={points(limb)}
-              fill="none"
-              stroke={`url(#${textureId}-pattern)`}
-              strokeWidth={ARM_CAPSULE_WIDTH}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <polyline
-              points={points(limb)}
-              fill="none"
-              stroke="url(#preview-shade)"
-              strokeWidth={ARM_CAPSULE_WIDTH}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              opacity=".45"
-            />
-          </g>
-        ))}
-        {legLimbs.map((limb, index) => (
-          <g key={`leg-${index}`}>
-            <polyline
-              points={points(limb)}
-              fill="none"
-              stroke={edge}
-              strokeWidth={LEG_CAPSULE_WIDTH + 10}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <polyline
-              data-preview-leg=""
-              points={points(limb)}
-              fill="none"
-              stroke={`url(#${textureId}-pattern)`}
-              strokeWidth={LEG_CAPSULE_WIDTH}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <polyline
-              points={points(limb)}
-              fill="none"
-              stroke="url(#preview-shade)"
-              strokeWidth={LEG_CAPSULE_WIDTH}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              opacity=".45"
-            />
-          </g>
-        ))}
-        <line
-          data-preview-neck=""
-          x1={p.neckBase.x}
-          y1={p.neckBase.y}
-          x2={p.headCenter.x}
-          y2={p.headCenter.y}
-          stroke={edge}
-          strokeWidth={NECK_CAPSULE_WIDTH + 10}
-          strokeLinecap="round"
-        />
-        <line
-          x1={p.neckBase.x}
-          y1={p.neckBase.y}
-          x2={p.headCenter.x}
-          y2={p.headCenter.y}
-          stroke={`url(#${textureId}-pattern)`}
-          strokeWidth={NECK_CAPSULE_WIDTH}
-          strokeLinecap="round"
-        />
-        <polygon
-          data-preview-torso=""
-          points={torso}
-          fill={`url(#${textureId}-pattern)`}
-          stroke={edge}
-          strokeWidth="10"
-        />
-        <polygon points={torso} fill="url(#preview-shade)" opacity=".42" />
-        <circle
-          cx={p.headCenter.x}
-          cy={p.headCenter.y}
-          r="48"
-          fill={`url(#${textureId}-pattern)`}
-          stroke={edge}
-          strokeWidth="8"
-        />
-        <circle
-          cx={p.headCenter.x}
-          cy={p.headCenter.y}
-          r="48"
-          fill="url(#preview-shade)"
-          opacity=".42"
-        />
-      </g>
+      <g filter="url(#preview-shadow)">{orderedLayers.map(renderLayer)}</g>
     </svg>
   );
 }
@@ -295,8 +384,9 @@ export function App() {
   const [highlightedParts, setHighlightedParts] = useState<
     readonly BodyPartId[]
   >([]);
+  const [renderOrder, setRenderOrder] =
+    useState<readonly BodyPartId[]>(DEFAULT_RENDER_ORDER);
   const [zoom, setZoom] = useState(1);
-  const [constraintsEnabled, setConstraintsEnabled] = useState(true);
   const [constraintFeedback, setConstraintFeedback] =
     useState<ConstraintFeedback>({ active: false, violations: [] });
   const [candidates, setCandidates] = useState<readonly PoseCandidate[]>([]);
@@ -305,6 +395,7 @@ export function App() {
   >(null);
   const [previousIntent, setPreviousIntent] = useState<string>();
   const [pendingIntent, setPendingIntent] = useState<string>();
+  const [sketchCandidatePending, setSketchCandidatePending] = useState(false);
   const [savedPoses, setSavedPoses] = useState<readonly SavedPose[]>(() =>
     loadSavedPoses(),
   );
@@ -371,13 +462,14 @@ export function App() {
     if (candidate.source === 'llm' && pendingIntent) {
       setPreviousIntent(pendingIntent);
     }
+    if (candidate.source === 'sketch') setSketchCandidatePending(false);
     setCandidates([]);
   };
 
   const allowLLMGeneration = () => {
-    if (candidates[0]?.source !== 'sketch') return true;
+    if (!sketchCandidatePending) return true;
     setCandidateConflictMessage(
-      'スケッチを適用するか否かが未選択です。先にスケッチ候補を適用するか、閉じてください。',
+      'スケッチを適用するか否かが未選択です。先に「適用する」で確定するか、スケッチを消去してください。',
     );
     return false;
   };
@@ -404,7 +496,7 @@ export function App() {
       id: id('saved'),
       version: 1,
       pose: history.present,
-      thumbnailSvg: poseSvgMarkup(history.present, textureId),
+      thumbnailSvg: poseSvgMarkup(history.present, textureId, renderOrder),
       textureId,
       savedAt: Date.now(),
       label: `姿勢 ${savedPoses.length + 1}`,
@@ -462,15 +554,40 @@ export function App() {
   return (
     <main className="app-shell">
       <header className="product-header">
-        <div>
-          <p className="eyebrow">HUMAN-IN-THE-LOOP POSE TOOL</p>
+        <div className="product-brand">
           <h1>Pose Canvas</h1>
-          <p className="product-intro">
-            大まかに描く。候補を確かめる。人形を直接動かして仕上げる。
-          </p>
         </div>
-        <div className="toolbar-card" data-tutorial-target="save-export">
-          <Toolbar
+        <div className="toolbar-card global-toolbar-card">
+          <GlobalToolbar
+            onTutorial={() => setTutorialOpen(true)}
+            onViewRecords={() => setSummaryOpen(true)}
+            onFinish={() => setFinishOpen(true)}
+          />
+          {exportMessage ? (
+            <p className="export-status" role="status">
+              {exportMessage}
+            </p>
+          ) : null}
+        </div>
+      </header>
+
+      <div
+        className={`workspace${candidates.length > 0 ? ' has-llm-candidates' : ''}`}
+      >
+        <section
+          className="editor-card"
+          aria-labelledby="editor-title"
+          data-tutorial-target="editor"
+        >
+          <div className="section-heading">
+            <h2 className="panel-title" id="editor-title">
+              マウスで微調整
+            </h2>
+            {constraintFeedback.active ? (
+              <span className="safety-warning">⚠ 安全上限に到達</span>
+            ) : null}
+          </div>
+          <EditorToolbar
             canUndo={history.past.length > 0}
             canRedo={history.future.length > 0}
             zoom={zoom}
@@ -484,38 +601,17 @@ export function App() {
             }}
             onReset={requestReset}
             onZoomChange={setZoom}
-            onExport={(format) => void exportImage(format)}
-            onTutorial={() => setTutorialOpen(true)}
-            onViewRecords={() => setSummaryOpen(true)}
-            onFinish={() => setFinishOpen(true)}
           />
-          <p className="export-status" role="status">
-            {exportMessage}
-          </p>
-        </div>
-      </header>
-
-      <div className="workspace">
-        <section
-          className="editor-card"
-          aria-labelledby="editor-title"
-          data-tutorial-target="editor"
-        >
-          <div className="section-heading">
-            <div>
-              <h2 id="editor-title">直接つかんで微調整</h2>
-            </div>
-            <span className="mode-chip">
-              {constraintFeedback.active ? '⚠ 制約に到達' : '編集可能'}
-            </span>
-          </div>
           <PoseEditor
             pose={history.present}
             previewPose={previewPose}
             highlightedParts={highlightedParts}
+            renderOrder={renderOrder}
             zoom={zoom}
-            constraintsEnabled={constraintsEnabled}
-            disabled={editingBlocked || resetOpen}
+            constraintsEnabled={false}
+            disabled={
+              editingBlocked || resetOpen || consentStatus === 'pending'
+            }
             onPreviewPose={setPreviewPose}
             onCommitPose={(pose, meta) =>
               commitPose(pose, meta.source, meta.label)
@@ -524,6 +620,14 @@ export function App() {
               if (!selection) {
                 setHighlightedParts([]);
                 setPreviewPose(null);
+              } else {
+                const front = renderGroupForSelection(selection);
+                if (front) {
+                  setRenderOrder((current) => [
+                    ...current.filter((part) => part !== front),
+                    front,
+                  ]);
+                }
               }
               recorder.record('selectionChanged', {
                 selection: selection ? JSON.stringify(selection) : null,
@@ -534,39 +638,35 @@ export function App() {
               if (feedback.active) recorder.record('constraintReached');
             }}
           />
-          <label className="constraint-toggle">
-            <input
-              type="checkbox"
-              checked={!constraintsEnabled}
-              onChange={(event) =>
-                setConstraintsEnabled(!event.currentTarget.checked)
-              }
-            />
-            制約を一時解除（安全上限は維持）
-          </label>
         </section>
 
         <aside className="side-column">
-          <section className="preview-card">
+          <section className="preview-card" data-tutorial-target="save-export">
             <div className="section-heading compact">
-              <div>
-                <p className="section-number">LIVE OUTPUT</p>
-                <h2>完成プレビュー</h2>
+              <h2 className="panel-title">完成プレビュー</h2>
+              <div className="preview-actions">
+                <button type="button" onClick={() => void exportImage('png')}>
+                  PNG保存
+                </button>
+                <button
+                  type="button"
+                  className="save-pose"
+                  onClick={saveCurrentPose}
+                >
+                  履歴に保存
+                </button>
               </div>
-              <button
-                type="button"
-                className="save-pose"
-                onClick={saveCurrentPose}
-              >
-                履歴に保存
-              </button>
             </div>
             <FinishedPreview
               pose={previewPose ?? history.present}
               textureId={textureId}
               onTextureChange={setTextureId}
               renderPose={(pose) => (
-                <PosePreviewSvg pose={pose} textureId={textureId} />
+                <PosePreviewSvg
+                  pose={pose}
+                  textureId={textureId}
+                  renderOrder={renderOrder}
+                />
               )}
             />
             <SavedPoseGallery
@@ -591,10 +691,7 @@ export function App() {
           </section>
           <section className="input-card llm-card" data-tutorial-target="llm">
             <div className="section-heading">
-              <div>
-                <h2>言葉から3案をつくる</h2>
-              </div>
-              <span className="mode-chip">任意のローカル接続</span>
+              <h2 className="panel-title">自然言語でポーズ作成</h2>
             </div>
             <LLMPanel
               currentPose={history.present}
@@ -617,12 +714,6 @@ export function App() {
           className="input-card sketch-card"
           data-tutorial-target="sketch"
         >
-          <div className="section-heading">
-            <div>
-              <h2>全身を描いて候補化</h2>
-            </div>
-            <span className="mode-chip">順序は自由</span>
-          </div>
           <SketchPanel
             basePose={history.present}
             showCandidateSummary={false}
@@ -635,7 +726,7 @@ export function App() {
             }
             onApplyCandidate={applyCandidate}
             onRecognition={(result) => {
-              setCandidates(result.candidates);
+              setSketchCandidatePending(result.candidates.length > 0);
               recorder.record('sketchRecognized', {
                 candidateCount: result.candidates.length,
               });
@@ -644,13 +735,7 @@ export function App() {
         </section>
 
         {candidates.length > 0 ? (
-          <div
-            className={`candidate-dock ${
-              candidates[0]?.source === 'sketch'
-                ? 'sketch-candidate-dock'
-                : 'llm-candidate-dock'
-            }`}
-          >
+          <div className="candidate-dock llm-candidate-dock">
             <CandidateTray
               candidates={candidates}
               onPreview={previewCandidate}
@@ -665,14 +750,21 @@ export function App() {
       </div>
 
       {consentStatus === 'pending' ? (
-        <div className="consent-card">
-          <TelemetryConsent
-            onDecision={(consented, includePrompt) => {
-              recorder.setConsent(consented, includePrompt);
-              if (consented) recorder.record('sessionStarted');
-              setConsentStatus(consented ? 'consented' : 'declined');
-            }}
-          />
+        <div className="consent-gate">
+          <div
+            className="consent-card"
+            role="dialog"
+            aria-modal="true"
+            aria-label="操作ログの同意"
+          >
+            <TelemetryConsent
+              onDecision={(consented, includePrompt) => {
+                recorder.setConsent(consented, includePrompt);
+                if (consented) recorder.record('sessionStarted');
+                setConsentStatus(consented ? 'consented' : 'declined');
+              }}
+            />
+          </div>
         </div>
       ) : null}
 

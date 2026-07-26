@@ -24,7 +24,9 @@ describe('integrated app flows', () => {
     render(<App />);
     await screen.findByText('Codex Companion未接続');
 
-    expect(screen.getByLabelText('操作ログの同意')).toBeInTheDocument();
+    expect(
+      screen.getByRole('dialog', { name: '操作ログの同意' }),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '記録しない' }));
     expect(screen.queryByLabelText('操作ログの同意')).not.toBeInTheDocument();
 
@@ -60,7 +62,7 @@ describe('integrated app flows', () => {
     render(<App />);
     await screen.findByText('Codex Companion未接続');
 
-    fireEvent.click(screen.getByRole('button', { name: '終了' }));
+    fireEvent.click(screen.getByRole('button', { name: 'アプリを終了' }));
     expect(
       screen.getByRole('dialog', { name: 'セッションを終了しますか？' }),
     ).toBeInTheDocument();
@@ -69,7 +71,7 @@ describe('integrated app flows', () => {
       screen.queryByRole('dialog', { name: 'セッションを終了しますか？' }),
     ).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: '終了' }));
+    fireEvent.click(screen.getByRole('button', { name: 'アプリを終了' }));
     fireEvent.click(screen.getByRole('button', { name: '終了する' }));
     expect(screen.getByText('セッションを終了しました')).toBeInTheDocument();
     expect(

@@ -11,13 +11,13 @@ import './tutorial.css';
 const STEPS = [
   {
     target: 'editor',
-    title: '直接編集',
-    text: '人形の手足や胴体をドラッグし、キーボードでも細かく調整できます。',
+    title: 'マウスで微調整',
+    text: '人形の体の部位をドラッグして、ポーズを細かく調整できます。',
   },
   {
     target: 'sketch',
     title: '全身スケッチ',
-    text: '全身を描き、認識された候補を見比べてから適用します。',
+    text: '全身を描いて認識し、適用ボタンに触れて確認してから反映します。',
   },
   {
     target: 'llm',
@@ -28,7 +28,7 @@ const STEPS = [
     target: 'save-export',
     fallbackTarget: 'toolbar',
     title: '保存・出力',
-    text: '作業履歴へ保存したり、完成したポーズをPNGまたはJPEGで出力したりできます。',
+    text: '作業履歴へ保存したり、完成したポーズをPNGで出力したりできます。',
   },
 ] as const;
 

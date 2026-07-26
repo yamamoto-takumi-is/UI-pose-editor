@@ -330,3 +330,22 @@ Agent 6が `src/app/` で次を接続する。
 4. 複数警告は赤文字を縦に並べ、互いに重ならない。
 5. 記録同意`pending`だけ最下部の確認ボタンへ誘導し、`declined`は閲覧不可を表示する。
 6. focused unitと候補2経路のPlaywrightを先に実行し、画像を目視した後、全検査を行う。
+
+# 第8版 Agent 6 統合追補
+
+1. `info/ユーザーテストを踏まえた改善案.md`の全項目を第8版網羅性表へ割り当て、テスト前に未割当0件を確認する。
+2. 起動直後は同意modalだけが操作可能で、本文記録checkboxがONである。同意／不同意後にアプリ操作を開始できる。
+3. 1440×900と1024×768でeditor/sketch外枠高が一致し、LLM候補を含む主要領域にページ横スクロールがない。
+4. top toolbar、editor toolbar、preview PNGの所属、4タイトル、旧英語／JPEG／keyboard案内の不在をDOM検査する。
+5. 頭hit、肘膝mapping、通常制約撤廃、安全警告、last-click最前面をunitとpointer E2Eで検査する。
+6. sketch認識後のbutton hover preview、leave復元、click適用を検査し、sketch candidate dockが存在しないことを確認する。
+7. LLM候補はeditor直下に接続し、自然言語panel末尾の接続状態と注意文を確認する。
+8. focused test後、lint、format、root/Companion typecheck、全unit、両build、全Playwrightを実行する。
+
+# 第9版 Agent 6 統合追補
+
+1. editor/sketchの高さを変えず、左列だけを内容高へ追従させる。
+2. 1024×768で保存姿勢1件を作成し、preview末尾とLLMのCompanion状態が各card内に収まることを検査する。
+3. 「全体表示」の不在、statusのSVG後配置とborderなしを検査する。
+4. 終了済み文とclose-tab見出しの間隔を16px以下で検査する。
+5. focused unit、全unit、両typecheck、lint、format、両build、Playwrightを通す。
