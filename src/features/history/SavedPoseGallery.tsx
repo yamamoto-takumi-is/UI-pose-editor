@@ -42,7 +42,7 @@ export function SavedPoseGallery({
         disabled={!selected}
         onClick={() => selected && onRestore(selected)}
       >
-        復元
+        この候補を右に適用
       </button>
       <button
         type="button"
@@ -50,13 +50,6 @@ export function SavedPoseGallery({
         onClick={() => selected && onDelete(selected)}
       >
         削除
-      </button>
-      <button
-        type="button"
-        disabled={!selected}
-        onClick={() => onPreview(null, null)}
-      >
-        プレビューを閉じる
       </button>
     </section>
   );

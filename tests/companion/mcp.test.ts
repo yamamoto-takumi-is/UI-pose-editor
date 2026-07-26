@@ -4,6 +4,8 @@ import type {
   PoseState,
 } from '../../src/contracts';
 import { createPoseMcpTools } from '../../companion/src/mcp/tools';
+import { handleMcpRequest } from '../../companion/src/mcp/protocol';
+import { assertSubmittedCandidates } from '../../companion/src/mcp/inputSchema';
 import { InputValidationError } from '../../companion/src/schemas/validation';
 import { PoseRequestStore } from '../../companion/src/store/requestStore';
 import { standingPoseFixture } from '../fixtures/standingPose';
@@ -62,6 +64,190 @@ function threeCandidates(
 }
 
 describe('restricted pose MCP tools', () => {
+  it('publishes the complete three-candidate PoseCommand input schema', () => {
+    const { tools } = setup();
+    const response = handleMcpRequest(
+      { jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} },
+      tools,
+    ) as {
+      result: {
+        tools: Array<{
+          name: string;
+          inputSchema: {
+            properties: {
+              candidates: {
+                minItems: number;
+                maxItems: number;
+                items: {
+                  required: readonly string[];
+                  additionalProperties: boolean;
+                  properties: {
+                    commands: {
+                      minItems: number;
+                      maxItems: number;
+                      items: {
+                        oneOf: Array<{
+                          required: readonly string[];
+                          additionalProperties: boolean;
+                          properties: { type: { const: string } };
+                        }>;
+                      };
+                    };
+                  };
+                };
+              };
+            };
+          };
+        }>;
+      };
+    };
+    const schema = response.result.tools.find(
+      (tool) => tool.name === 'submit_pose_candidates',
+    )?.inputSchema;
+    expect(schema?.properties.candidates).toMatchObject({
+      minItems: 3,
+      maxItems: 3,
+      items: {
+        required: ['label', 'description', 'commands'],
+        additionalProperties: false,
+        properties: {
+          commands: { minItems: 1, maxItems: 32 },
+        },
+      },
+    });
+    const variants =
+      schema?.properties.candidates.items.properties.commands.items.oneOf;
+    expect(variants?.map((variant) => variant.properties.type.const)).toEqual([
+      'translateTorso',
+      'rotateTorso',
+      'rotateJoint',
+      'setJoint',
+      'moveEffector',
+      'applyTemplate',
+    ]);
+    expect(
+      variants?.every(
+        (variant) =>
+          variant.additionalProperties === false &&
+          variant.required.includes('type'),
+      ),
+    ).toBe(true);
+    expect(variants?.map((variant) => variant.required)).toEqual([
+      ['type', 'dx', 'dy'],
+      ['type', 'deltaRadians'],
+      ['type', 'joint', 'deltaRadians'],
+      ['type', 'joint', 'radians'],
+      ['type', 'effector', 'target'],
+      ['type', 'templateId'],
+    ]);
+    expect(variants?.[2]).toMatchObject({
+      properties: {
+        joint: {
+          type: 'string',
+          enum: [
+            'neck',
+            'waist',
+            'leftShoulder',
+            'leftElbow',
+            'rightShoulder',
+            'rightElbow',
+            'leftHip',
+            'leftKnee',
+            'rightHip',
+            'rightKnee',
+          ],
+        },
+      },
+    });
+    expect(variants?.[4]).toMatchObject({
+      properties: {
+        effector: {
+          type: 'string',
+          enum: ['leftHand', 'rightHand', 'leftFoot', 'rightFoot'],
+        },
+        target: {
+          required: ['x', 'y'],
+          additionalProperties: false,
+        },
+      },
+    });
+    expect(variants?.[5]).toMatchObject({
+      properties: {
+        templateId: {
+          type: 'string',
+          enum: ['standing', 'clark', 'running', 'shiko'],
+        },
+      },
+    });
+  });
+
+  it('accepts all six public PoseCommand variants at the MCP boundary', () => {
+    expect(() =>
+      assertSubmittedCandidates([
+        {
+          label: 'Torso',
+          description: 'Translate and rotate the torso.',
+          commands: [
+            { type: 'translateTorso', dx: 10, dy: -5 },
+            { type: 'rotateTorso', deltaRadians: 0.1 },
+          ],
+        },
+        {
+          label: 'Joints',
+          description: 'Rotate and set public joints.',
+          commands: [
+            {
+              type: 'rotateJoint',
+              joint: 'leftShoulder',
+              deltaRadians: 0.2,
+            },
+            { type: 'setJoint', joint: 'leftElbow', radians: -0.4 },
+          ],
+        },
+        {
+          label: 'Effector and template',
+          description: 'Move an effector and apply a public template.',
+          commands: [
+            {
+              type: 'moveEffector',
+              effector: 'leftHand',
+              target: { x: 320, y: 180 },
+            },
+            { type: 'applyTemplate', templateId: 'clark' },
+          ],
+          confidence: 0.7,
+        },
+      ]),
+    ).not.toThrow();
+  });
+
+  it('returns a field path when MCP candidate validation fails', () => {
+    const { tools } = setup();
+    const candidates = threeCandidates();
+    candidates[0] = {
+      ...candidates[0],
+      commands: [{ type: 'setJoint', joint: 'thirdArm', radians: 1 }],
+    };
+    const response = handleMcpRequest(
+      {
+        jsonrpc: '2.0',
+        id: 2,
+        method: 'tools/call',
+        params: {
+          name: 'submit_pose_candidates',
+          arguments: { requestId: 'request-1', candidates },
+        },
+      },
+      tools,
+    ) as { error: { code: number; message: string } };
+    expect(response.error).toMatchObject({
+      code: -32602,
+      message: expect.stringContaining(
+        'candidates[0].commands[0].joint:',
+      ) as unknown as string,
+    });
+  });
+
   it('exposes only request fields and turns commands into final candidates', () => {
     const { tools } = setup();
     expect(tools.getPoseRequest('request-1')).toEqual({
@@ -134,7 +320,7 @@ describe('restricted pose MCP tools', () => {
           ],
         }),
       ),
-    ).toThrow('Candidates must produce three different poses.');
+    ).toThrow('candidates: must produce three different poses.');
   });
 
   it('uses the public pose core to validate and apply commands', () => {

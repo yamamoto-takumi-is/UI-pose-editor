@@ -50,7 +50,8 @@ ngrokのWindows導入とauthtokenは公式の [Windows installation](https://ngr
 - authtoken関連のエラー：PCのngrok Dashboardから `ngrok config add-authtoken ...` をやり直す。
 - `Codex Companion未接続`：`codex login status` と `npm.cmd --prefix companion run build` を確認する。
 - 参加者が403になる：起動時の `-AllowedEmail` と、参加者がOAuthで選んだメールが完全一致しているか確認する。
-- 生成が遅い：最大120秒待つ。候補生成中は重複要求を送らず、必要なら取消して再度1回だけ試す。
+- 生成が遅い：診断用上限は最大300秒。候補生成中は重複要求を送らず、必要なら取消して再度1回だけ試す。
+- HTTP 502/504：画面のrequest ID、経過秒、終了コード、候補提出有無、診断要約と、起動した端末の`generation-failed` JSONを控える。`Invalid candidate`の場合はfield pathも控える。現版は完全なMCP schemaと正規例を公開するため、形式推測による再試行を抑制する。Bearer値、メール、token queryは自動で伏字になる。
 
 ## 4. 提出前にユーザーが行うこと
 

@@ -1,5 +1,9 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { InputValidationError } from '../schemas/validation.js';
+import {
+  assertSubmitPoseCandidatesArguments,
+  SUBMIT_POSE_CANDIDATES_INPUT_SCHEMA,
+} from './inputSchema.js';
 import type { PoseMcpTools } from './tools.js';
 
 interface JsonRpcRequest {
@@ -36,15 +40,7 @@ const toolDefinitions = [
     name: 'submit_pose_candidates',
     description:
       'Submit exactly three meaningfully different candidates expressed only as allowed PoseCommand arrays.',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        requestId: { type: 'string' },
-        candidates: { type: 'array', minItems: 3, maxItems: 3 },
-      },
-      required: ['requestId', 'candidates'],
-      additionalProperties: false,
-    },
+    inputSchema: SUBMIT_POSE_CANDIDATES_INPUT_SCHEMA,
   },
 ] as const;
 
@@ -121,13 +117,7 @@ export function handleMcpRequest(
               toolContent(tools.listPoseTemplates()),
             );
           case 'submit_pose_candidates':
-            if (
-              Object.keys(args).some(
-                (key) => key !== 'requestId' && key !== 'candidates',
-              ) ||
-              typeof args.requestId !== 'string'
-            )
-              throw new InputValidationError('Invalid candidate submission.');
+            assertSubmitPoseCandidatesArguments(args);
             return rpcResult(
               request.id,
               toolContent(

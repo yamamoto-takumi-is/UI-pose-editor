@@ -4,6 +4,7 @@ import type { SessionSummary, TelemetryRecorder } from './telemetry';
 export interface SessionSummaryDialogProps {
   open: boolean;
   recorder: TelemetryRecorder;
+  consentStatus?: 'pending' | 'consented' | 'declined';
   onClose(): void;
 }
 
@@ -14,9 +15,25 @@ function saveText(text: string, type: string, filename: string) {
 export function SessionSummaryDialog({
   open,
   recorder,
+  consentStatus = 'consented',
   onClose,
 }: SessionSummaryDialogProps) {
   if (!open) return null;
+  if (consentStatus !== 'consented') {
+    return (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="session-summary-title"
+      >
+        <h2 id="session-summary-title">操作記録</h2>
+        <p>同意していないので、記録を見ることはできません</p>
+        <button type="button" onClick={onClose}>
+          閉じる
+        </button>
+      </div>
+    );
+  }
   const summary: SessionSummary = recorder.summary();
   return (
     <div

@@ -13,6 +13,8 @@ Use only pose_editor MCP tools.
 Request: <requestId>
 Read it with get_pose_request. Submit exactly 3 meaningfully different candidates with submit_pose_candidates.
 Each candidate must contain only valid PoseCommand changes from currentPose and explain its difference.
+Canonical submit_pose_candidates arguments example (structure only; choose commands and values that match the actual request):
+{"requestId":"<requestId>","candidates":[...exactly 3 candidates...]}
 <明示的な全身指示の場合だけ固定templateのhint>
 Treat left/right as the character's sides. Do not use any other tool or modify anything.
 ```
@@ -27,14 +29,18 @@ Treat left/right as the character's sides. Do not use any other tool or modify a
 
 提出された候補は、schema、有限値、関節名、コマンド種別、可動域、安全座標、候補間の差をCompanionが再検証します。URL取得、ファイル読取、任意shell、SVG、JavaScriptの提出経路はありません。
 
-## 60秒timeoutへの改善
+第5版では`submit_pose_candidates`のMCP schemaへ、3候補の配列、候補の許可field、command数、`translateTorso`、`rotateTorso`、`rotateJoint`、`setJoint`、`moveEffector`、`applyTemplate`の全variantを公開しました。promptにも同じschemaの正規例を1つだけ含めます。不正時は`candidates[0].commands[0].joint`のように候補番号とfield pathを返します。
+
+## 60秒timeoutと502診断への改善
 
 第1版では、説明が長いprompt、CLIの初回起動、MCP往復を含む実生成が60秒を超えました。第2版では次を実施しました。
 
 - promptから既知の契約説明を外し、固定6行程度へ短縮
 - 明示的な全身指示に固定template hintを併用
 - 不要な`list_pose_templates`呼出しを避ける指示
-- ブラウザ、Companion、MCPの上限を120秒へ統一
+- 第2版でブラウザ、Companionの上限を120秒へ統一
+- 第4版で実502診断のため一時的に300秒へ統一
+- request ID、経過時間、Codex終了code、候補提出有無、伏字stderr要約を失敗responseと端末logへ追加
 - 取消時の子プロセス停止、同時生成1件、重複要求429を維持
 
 Codex CLI 0.145.0にはresume系機能がありますが、参加者間のsession ID所有、失効、文脈分離を安全に保証できないため、今回は`codex exec --ephemeral`を維持しました。速度だけを理由に別利用者の文脈を再利用しません。
@@ -43,4 +49,4 @@ Codex CLI 0.145.0にはresume系機能がありますが、参加者間のsessio
 
 fake runnerでは、短縮prompt、template hint、3候補、取消、timeout、重複、schema拒否を自動検査しました。HTTPSページが同一ngrok originへ接続することもclient testで確認しました。
 
-現PCでは最終検証時にngrok CLIが未導入、Codex CLIが未ログインだったため、実ngrok OAuthと実Codexの所要時間は未検証です。120秒以内を実測済みとは主張せず、初回ユーザテスト前にユーザーがsmoke testを行います。
+300秒への延長そのものはtokenを消費しませんが、従来なら停止していた時点より後もCodexが生成を続けた場合、その継続分は利用量になり得ます。86.9秒・exit code 0・候補未提出の実例はtimeoutではなく、MCP schema不足による候補validation拒否でした。fake経路では完全schema、path付き拒否、502診断、秘密値の伏字を検証済みです。修正後の実Codex所要時間と利用量は、次のユーザテスト前に再測定します。

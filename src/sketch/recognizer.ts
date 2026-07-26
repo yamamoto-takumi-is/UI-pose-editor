@@ -8,7 +8,7 @@ import type {
   LimbId,
   Point,
 } from '../contracts';
-import { inferSkeleton, swapSkeletonSides } from './inferSkeleton';
+import { inferSkeleton } from './inferSkeleton';
 import { normalizeStrokes } from './normalize';
 import { poseFromSkeleton } from './poseFromSkeleton';
 import { pathLength, simplifyPoints } from './simplify';
@@ -157,23 +157,8 @@ export class DeterministicSketchRecognizer implements SketchRecognizer {
         warnings,
       };
     }
-    const candidates = [
-      candidateFor(skeleton, basePose, 'primary', '認識候補'),
-    ];
-    if (skeleton.ambiguousSides) {
-      candidates.push(
-        candidateFor(
-          swapSkeletonSides(skeleton),
-          basePose,
-          'sides-swapped',
-          '左右を入れ替えた候補',
-          -0.04,
-        ),
-      );
-    }
-
     return {
-      candidates: candidates.slice(0, 3),
+      candidates: [candidateFor(skeleton, basePose, 'primary', '認識候補')],
       overlay: createOverlay(skeleton, normalized.toInput),
       warnings: [...new Set(warnings)],
     };

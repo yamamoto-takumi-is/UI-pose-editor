@@ -7,7 +7,7 @@ export const DEFAULT_DIMENSIONS: Readonly<CharacterDimensions> = Object.freeze({
   neckLength: 35,
   pelvisWidth: 100,
   upperArm: 115,
-  forearm: 105,
+  forearm: 125,
   thigh: 145,
   shin: 135,
 });

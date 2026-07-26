@@ -149,3 +149,17 @@ public/
 - 保存サムネイル用SVGと画面preview、画像exportで表現が一致するようにする。
 - DOM/SVG testで腕の面、pattern fill、背景色、4腕segmentを検査する。
 - `src/features/**`、editor/core/sketch、共有契約、root設定、lockfileを編集しない。
+
+# 第4版 配置・完成表現・保存適用
+
+- 左列へ完成previewとLLM、中央へeditor、右列へ拡大sketchを配置し、番号を削除する。
+- previewの腕・脚は関節をまたぐ連続形状、首は太い形状とし、色付きedge、texture、gradient highlight、drop shadowを統一する。
+- 保存画像clickはpreviewだけにし、「この候補を右に適用」でcommitする。「プレビューを閉じる」は廃止する。
+- tutorialの4 spotlightは配置変更後も同じ実領域を指す。
+
+# 第5版 記録・終了・案内配置
+
+- Toolbarへ「記録を見る」を追加する。同意状態が`pending`または`declined`なら記録を開かず、指定理由をdialog表示する。
+- 終了は確認dialogを経て、暗い編集不能画面に「セッションを終了しました」「タブを閉じてください」を表示する。
+- tutorial 1/4・2/4は対象の横へ、3/4・4/4は従来どおり上下へ説明を置き、全段階をviewport内へclampする。
+- 完成previewは四肢・首より胴体を前面に描画し、頭を最前面に保つ。

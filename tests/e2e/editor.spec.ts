@@ -48,6 +48,7 @@ async function dragSegmentFromNearLine(
   delta: { x: number; y: number },
 ) {
   const svg = page.getByTestId('pose-editor');
+  await svg.scrollIntoViewIfNeeded();
   const svgBox = await svg.boundingBox();
   const line = page.locator(`[data-handle="${handleId}"] .hitLine`);
   const attributes = await line.evaluate((element) => ({
@@ -74,6 +75,20 @@ async function dragSegmentFromNearLine(
       ((attributes.y1 + attributes.y2) / 2) * scaleY +
       (dx / length) * 8,
   };
+  const pointedHandle = await page.evaluate(({ x, y }) => {
+    const element = document.elementFromPoint(x, y);
+    return {
+      handle:
+        element
+          ?.closest<SVGGElement>('[data-handle]')
+          ?.getAttribute('data-handle') ?? null,
+      target: element?.getAttribute('class') ?? element?.tagName ?? null,
+    };
+  }, start);
+  expect(pointedHandle).toEqual({
+    handle: handleId,
+    target: expect.any(String),
+  });
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
   await page.mouse.move(start.x + delta.x, start.y + delta.y, { steps: 4 });
@@ -114,12 +129,24 @@ test('supports keyboard editing, history save, reset, and optional tutorial', as
     'data-target',
     'editor',
   );
+  await expect(page.locator('.tutorial-layer')).toHaveAttribute(
+    'data-dialog-placement',
+    'beside',
+  );
   await expect(page.locator('.tutorial-cursor')).toHaveCount(0);
   await page.getByRole('button', { name: '次へ' }).click();
+  await expect(page.locator('.tutorial-layer')).toHaveAttribute(
+    'data-dialog-placement',
+    'beside',
+  );
   await page.getByRole('button', { name: '次へ' }).click();
   await expect(page.locator('.tutorial-layer')).toHaveAttribute(
     'data-target',
     'llm',
+  );
+  await expect(page.locator('.tutorial-layer')).toHaveAttribute(
+    'data-dialog-placement',
+    'vertical',
   );
   await page.getByRole('button', { name: 'スキップ' }).click();
 
@@ -130,6 +157,35 @@ test('supports keyboard editing, history save, reset, and optional tutorial', as
     page.getByRole('dialog', { name: '姿勢をリセットしますか？' }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'キャンセル' }).click();
+});
+
+test('guards records without consent and confirms the terminal finish screen', async ({
+  page,
+}) => {
+  await page.goto('/');
+
+  await page.getByRole('button', { name: '記録を見る' }).click();
+  await expect(
+    page.getByText('同意していないので、記録を見ることはできません'),
+  ).toBeVisible();
+  await page.getByRole('button', { name: '閉じる' }).click();
+
+  await page.getByRole('button', { name: '記録しない' }).click();
+  await page.getByRole('button', { name: '記録を見る' }).click();
+  await expect(
+    page.getByText('同意していないので、記録を見ることはできません'),
+  ).toBeVisible();
+  await page.getByRole('button', { name: '閉じる' }).click();
+
+  await page.getByRole('button', { name: '終了' }).click();
+  await expect(
+    page.getByRole('dialog', { name: 'セッションを終了しますか？' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: '終了する' }).click();
+  await expect(page.getByText('セッションを終了しました')).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'タブを閉じてください' }),
+  ).toBeVisible();
 });
 
 test('previews three fake Companion candidates and applies only on demand', async ({
@@ -245,6 +301,15 @@ test('recognizes a full-body sketch and offers candidates before applying', asyn
   ]) {
     await expect(page.locator(`[data-overlay-id="${anchorId}"]`)).toBeVisible();
   }
+  await page.locator('.candidate-dock').evaluate((element) => {
+    element.setAttribute('hidden', '');
+  });
+  await page.locator('[data-tutorial-target="sketch"]').screenshot({
+    path: 'report/figures/sketch-recognition-labels.png',
+  });
+  await page.locator('.candidate-dock').evaluate((element) => {
+    element.removeAttribute('hidden');
+  });
   await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
   await page
     .getByRole('article')
@@ -289,6 +354,14 @@ test('can drag the same selected arm segment twice from its wide hit area', asyn
   }));
 
   expect(afterSecond).not.toEqual(afterFirst);
+  const editorBox = await page.getByTestId('pose-editor').boundingBox();
+  expect(editorBox).not.toBeNull();
+  if (editorBox) {
+    await page.mouse.click(editorBox.x + 8, editorBox.y + 8);
+    await expect(
+      page.locator('[data-handle="segment:leftUpperArm"]'),
+    ).not.toHaveAttribute('data-selected', 'true');
+  }
   const undo = page.getByRole('button', { name: 'Undo' });
   await undo.click();
   await expect(undo).toBeEnabled();
@@ -334,9 +407,9 @@ test('keeps the compact preview-editor-sketch layout at 1024 pixels', async ({
   await expect(sketch).toBeVisible();
   await expect(llm).toBeVisible();
   const previewArms = preview.locator('[data-preview-arm]');
-  await expect(previewArms).toHaveCount(4);
+  await expect(previewArms).toHaveCount(2);
   for (const arm of await previewArms.all()) {
-    await expect(arm).toHaveAttribute('fill', 'url(#paper-pattern)');
+    await expect(arm).toHaveAttribute('stroke', 'url(#paper-pattern)');
   }
   await expect(preview.locator('[data-preview-background]')).toHaveAttribute(
     'fill',
@@ -357,8 +430,9 @@ test('keeps the compact preview-editor-sketch layout at 1024 pixels', async ({
 
   expect(previewBox.x).toBeLessThan(editorBox.x);
   expect(editorBox.x).toBeLessThan(sketchBox.x);
-  expect(llmBox.x).toBeCloseTo(sketchBox.x, 0);
-  expect(llmBox.y).toBeGreaterThan(sketchBox.y);
+  expect(llmBox.x).toBeCloseTo(previewBox.x, 0);
+  expect(llmBox.y).toBeGreaterThan(previewBox.y);
+  expect(sketchBox.width).toBeGreaterThan(previewBox.width);
   expect(
     await page.evaluate(
       () =>

@@ -66,6 +66,41 @@ describe('SketchPanel', () => {
     ).toBeInTheDocument();
   });
 
+  it('moves colliding labels and draws leader lines', () => {
+    const { container } = render(
+      <svg>
+        <RecognitionOverlay
+          items={[
+            { kind: 'point', id: 'a', label: '首', point: { x: 180, y: 100 } },
+            {
+              kind: 'point',
+              id: 'b',
+              label: '左肩',
+              point: { x: 181, y: 101 },
+            },
+            {
+              kind: 'point',
+              id: 'c',
+              label: '右肩',
+              point: { x: 182, y: 102 },
+            },
+          ]}
+        />
+      </svg>,
+    );
+    const labels = [
+      ...container.querySelectorAll<SVGTextElement>('[data-overlay-label]'),
+    ];
+    expect(
+      new Set(
+        labels.map(
+          (label) => `${label.getAttribute('x')}:${label.getAttribute('y')}`,
+        ),
+      ).size,
+    ).toBe(3);
+    expect(container.querySelectorAll('[data-overlay-leader]')).toHaveLength(3);
+  });
+
   it('shows one component-based full-body guide', () => {
     const { container } = render(
       <SketchPanel basePose={basePose} onApplyCandidate={() => undefined} />,

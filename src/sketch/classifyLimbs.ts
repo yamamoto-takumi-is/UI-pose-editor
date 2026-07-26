@@ -31,26 +31,79 @@ const limbOrder: readonly LimbId[] = [
   'rightLeg',
 ];
 
-function nearestIndex(points: readonly Point[], anchor: Point): number {
-  let best = 0;
-  let bestDistance = Number.POSITIVE_INFINITY;
-  points.forEach((point, index) => {
-    const distance = Math.hypot(point.x - anchor.x, point.y - anchor.y);
-    if (distance < bestDistance) {
-      best = index;
-      bestDistance = distance;
-    }
-  });
-  return best;
-}
-
-function orient(points: readonly Point[], anchor: Point): readonly Point[] {
+function orientFromNearestEndpoint(
+  points: readonly Point[],
+  anchor: Point,
+): readonly Point[] {
   const first = points[0]!;
   const last = points[points.length - 1]!;
   return Math.hypot(first.x - anchor.x, first.y - anchor.y) <=
     Math.hypot(last.x - anchor.x, last.y - anchor.y)
     ? points
     : [...points].reverse();
+}
+
+interface ScoredAssignment {
+  stroke: Stroke;
+  limb: LimbId;
+  oriented: readonly Point[];
+  target: Point;
+  anchorDistance: number;
+  score: number;
+}
+
+function rankedCompleteAssignments(
+  scored: readonly ScoredAssignment[],
+): readonly {
+  score: number;
+  assignments: readonly ScoredAssignment[];
+}[] {
+  const results: {
+    score: number;
+    assignments: readonly ScoredAssignment[];
+  }[] = [];
+  const visit = (
+    limbIndex: number,
+    used: ReadonlySet<string>,
+    assignments: readonly ScoredAssignment[],
+    score: number,
+  ) => {
+    if (limbIndex === limbOrder.length) {
+      results.push({ score, assignments });
+      return;
+    }
+    const limb = limbOrder[limbIndex]!;
+    visit(limbIndex + 1, used, assignments, score);
+    for (const choice of scored) {
+      if (
+        choice.limb !== limb ||
+        choice.score < 0.35 ||
+        used.has(choice.stroke.id)
+      ) {
+        continue;
+      }
+      visit(
+        limbIndex + 1,
+        new Set([...used, choice.stroke.id]),
+        [...assignments, choice],
+        score + choice.score,
+      );
+    }
+  };
+  visit(0, new Set(), [], 0);
+  return results.sort(
+    (a, b) =>
+      b.assignments.length - a.assignments.length ||
+      b.score - a.score ||
+      a.assignments
+        .map((item) => `${item.limb}:${item.stroke.id}`)
+        .join('|')
+        .localeCompare(
+          b.assignments
+            .map((item) => `${item.limb}:${item.stroke.id}`)
+            .join('|'),
+        ),
+  );
 }
 
 function bendPoint(points: readonly Point[]): Point {
@@ -91,49 +144,66 @@ export function classifyLimbs(
   const scored = available.flatMap((stroke) =>
     limbOrder.map((limb) => {
       const anchor = anchors[limb];
-      const index = nearestIndex(stroke.points, anchor);
+      const oriented = orientFromNearestEndpoint(stroke.points, anchor);
+      const attachment = oriented[0]!;
       const anchorDistance = Math.hypot(
-        stroke.points[index]!.x - anchor.x,
-        stroke.points[index]!.y - anchor.y,
+        attachment.x - anchor.x,
+        attachment.y - anchor.y,
       );
-      const oriented = orient(stroke.points, anchor);
       const target = oriented[oriented.length - 1]!;
       const isArm = limb.endsWith('Arm');
       const sideSign = limb.startsWith('left') ? 1 : -1;
-      const sideOffset = sideSign * (target.x - torso.center.x);
-      const sideFit = Math.max(0, Math.min(1, 0.5 + sideOffset / 80));
+      const rootSideOffset = sideSign * (attachment.x - torso.center.x);
+      const targetSideOffset = sideSign * (target.x - torso.center.x);
+      const rootSideFit = Math.max(
+        0,
+        Math.min(1, 0.5 + rootSideOffset / Math.max(30, torso.width)),
+      );
+      const targetSideFit = Math.max(
+        0,
+        Math.min(1, 0.5 + targetSideOffset / Math.max(50, torso.width * 1.5)),
+      );
       const verticalFit = isArm
-        ? target.y < hipY + torso.height * 0.35
+        ? attachment.y < torso.center.y && target.y < hipY + torso.height * 0.35
           ? 1
           : 0.2
-        : target.y > shoulderY + torso.height * 0.35
+        : attachment.y > torso.center.y &&
+            target.y > shoulderY + torso.height * 0.35
           ? 1
           : 0.2;
       const score =
-        sideOffset < -10
+        rootSideOffset < -Math.max(12, torso.width * 0.15)
           ? 0
           : Math.max(0, 1 - anchorDistance / Math.max(45, torso.height)) *
               0.55 +
-            sideFit * 0.25 +
-            verticalFit * 0.2;
+            rootSideFit * 0.2 +
+            targetSideFit * 0.1 +
+            verticalFit * 0.15;
       return { stroke, limb, oriented, target, anchorDistance, score };
     }),
   );
 
   const limbs: Partial<Record<LimbId, LimbDetection>> = {};
-  const used = new Set<string>();
-  let ambiguous = false;
-  for (const limb of limbOrder) {
-    const choices = scored
-      .filter((item) => item.limb === limb && !used.has(item.stroke.id))
-      .sort(
-        (a, b) => b.score - a.score || a.stroke.id.localeCompare(b.stroke.id),
-      );
-    const selected = choices[0];
-    if (!selected || selected.score < 0.35) continue;
-    if (choices[1] && selected.score - choices[1].score < 0.1) ambiguous = true;
-    if (Math.abs(selected.target.x - torso.center.x) < 18) ambiguous = true;
-    used.add(selected.stroke.id);
+  const ranked = rankedCompleteAssignments(scored);
+  const best = ranked[0];
+  const second = ranked.find(
+    (candidate) =>
+      candidate.assignments
+        .map((item) => `${item.limb}:${item.stroke.id}`)
+        .join('|') !==
+      best?.assignments
+        .map((item) => `${item.limb}:${item.stroke.id}`)
+        .join('|'),
+  );
+  let ambiguous =
+    Boolean(best && second) &&
+    best!.assignments.length === second!.assignments.length &&
+    best!.score - second!.score < 0.12;
+  for (const selected of best?.assignments ?? []) {
+    if (Math.abs(selected.oriented[0]!.x - torso.center.x) < 18) {
+      ambiguous = true;
+    }
+    const limb = selected.limb;
     limbs[limb] = {
       limb,
       stroke: selected.stroke,

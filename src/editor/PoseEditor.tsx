@@ -73,6 +73,9 @@ export function PoseEditor(props: PoseEditorProps) {
 
   return (
     <div className="poseEditor" data-disabled={disabled || undefined}>
+      <div className="editorStatusFixed" role="status" aria-live="polite">
+        {pointer.status ?? 'ハンドルを選択してポーズを編集'}
+      </div>
       <svg
         viewBox={`${origin} ${origin} ${size} ${size}`}
         role="application"
@@ -92,6 +95,11 @@ export function PoseEditor(props: PoseEditorProps) {
           width="800"
           height="800"
           aria-hidden="true"
+          onPointerDown={(event) => {
+            event.stopPropagation();
+            notifySelection(null);
+            props.onPreviewPose(null);
+          }}
         />
         <g data-editor-layer>
           <GhostPose positions={ghostPositions} />
@@ -112,12 +120,6 @@ export function PoseEditor(props: PoseEditorProps) {
             disabled={disabled}
             onSelectionChange={notifySelection}
           />
-          <g className="editorStatus" role="status" aria-live="polite">
-            <rect x={origin + 16} y={origin + 16} width="310" height="38" />
-            <text x={origin + 30} y={origin + 42}>
-              {pointer.status ?? 'ハンドルを選択してポーズを編集'}
-            </text>
-          </g>
           <ConstraintFeedback
             feedback={feedback}
             x={origin + 30}

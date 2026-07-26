@@ -43,6 +43,9 @@ interface SpotlightRect {
 
 const SPOTLIGHT_GAP = 8;
 const DIALOG_GAP = 16;
+const DIALOG_WIDTH = 360;
+const DIALOG_FALLBACK_HEIGHT = 236;
+const VIEWPORT_MARGIN = 16;
 
 export interface TutorialProps {
   open: boolean;
@@ -181,21 +184,39 @@ export function Tutorial({
     }
   };
 
+  const dialogHeight =
+    dialogRef.current?.getBoundingClientRect().height || DIALOG_FALLBACK_HEIGHT;
+  const maxLeft = Math.max(
+    VIEWPORT_MARGIN,
+    window.innerWidth - DIALOG_WIDTH - VIEWPORT_MARGIN,
+  );
+  const maxTop = Math.max(
+    VIEWPORT_MARGIN,
+    window.innerHeight - dialogHeight - VIEWPORT_MARGIN,
+  );
+  const clampLeft = (left: number) =>
+    Math.min(Math.max(VIEWPORT_MARGIN, left), maxLeft);
+  const clampTop = (top: number) =>
+    Math.min(Math.max(VIEWPORT_MARGIN, top), maxTop);
+  const besideSpotlight = step < 2;
   const dialogStyle: CSSProperties = spotlight
-    ? {
-        left: Math.min(
-          Math.max(16, spotlight.left),
-          Math.max(16, window.innerWidth - 376),
-        ),
-        ...(spotlight.bottom + 236 + DIALOG_GAP <= window.innerHeight
-          ? { top: spotlight.bottom + DIALOG_GAP }
-          : {
-              bottom: Math.max(
-                16,
-                window.innerHeight - spotlight.top + DIALOG_GAP,
-              ),
-            }),
-      }
+    ? besideSpotlight
+      ? {
+          left: clampLeft(
+            spotlight.right + DIALOG_GAP + DIALOG_WIDTH <= window.innerWidth
+              ? spotlight.right + DIALOG_GAP
+              : spotlight.left - DIALOG_GAP - DIALOG_WIDTH,
+          ),
+          top: clampTop(spotlight.top),
+        }
+      : {
+          left: clampLeft(spotlight.left),
+          top: clampTop(
+            spotlight.bottom + dialogHeight + DIALOG_GAP <= window.innerHeight
+              ? spotlight.bottom + DIALOG_GAP
+              : spotlight.top - DIALOG_GAP - dialogHeight,
+          ),
+        }
     : {};
 
   return (
@@ -204,6 +225,7 @@ export function Tutorial({
       data-reduced-motion={reducedMotion}
       data-target={item.target}
       data-target-found={spotlight !== null}
+      data-dialog-placement={besideSpotlight ? 'beside' : 'vertical'}
     >
       <div
         className={`tutorial-scrim${spotlight ? ' tutorial-scrim-with-spotlight' : ''}`}

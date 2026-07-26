@@ -23,11 +23,54 @@ export function suggestedTemplate(prompt: string): PoseTemplateId | undefined {
 
 export function buildCodexPrompt(request: PoseGenerationRequest): string {
   const template = suggestedTemplate(request.prompt);
+  const canonicalExample = JSON.stringify({
+    requestId: request.requestId,
+    candidates: [
+      {
+        label: 'Subtle',
+        description: 'A small version of the requested change.',
+        commands: [
+          {
+            type: 'rotateJoint',
+            joint: 'rightShoulder',
+            deltaRadians: -0.25,
+          },
+        ],
+        confidence: 0.8,
+      },
+      {
+        label: 'Moderate',
+        description: 'A medium version of the requested change.',
+        commands: [
+          {
+            type: 'moveEffector',
+            effector: 'rightHand',
+            target: { x: 450, y: 180 },
+          },
+        ],
+        confidence: 0.75,
+      },
+      {
+        label: 'Strong',
+        description: 'A large version of the requested change.',
+        commands: [
+          {
+            type: 'setJoint',
+            joint: 'rightElbow',
+            radians: -0.5,
+          },
+        ],
+        confidence: 0.7,
+      },
+    ],
+  });
   return [
     'Use only pose_editor MCP tools.',
     `Request: ${request.requestId}`,
     'Read it with get_pose_request. Submit exactly 3 meaningfully different candidates with submit_pose_candidates.',
     'Each candidate must contain only valid PoseCommand changes from currentPose and explain its difference.',
+    'Canonical submit_pose_candidates arguments example (structure only; choose commands and values that match the actual request):',
+    canonicalExample,
     template
       ? `Deterministic whole-body hint: call list_pose_templates and consider applyTemplate("${template}") as a starting point.`
       : 'Call list_pose_templates only when the request clearly describes a whole-body pose.',

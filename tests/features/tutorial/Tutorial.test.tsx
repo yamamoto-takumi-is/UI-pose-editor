@@ -118,3 +118,71 @@ test('traps focus within the tutorial controls', () => {
   fireEvent.keyDown(back, { key: 'Tab', shiftKey: true });
   expect(skip).toHaveFocus();
 });
+
+test('places steps one and two beside the highlight and keeps later steps vertical', () => {
+  Object.defineProperty(window, 'innerWidth', {
+    configurable: true,
+    value: 1000,
+  });
+  Object.defineProperty(window, 'innerHeight', {
+    configurable: true,
+    value: 700,
+  });
+  render(
+    <>
+      {['editor', 'sketch', 'llm', 'save-export'].map((target) => (
+        <div
+          key={target}
+          data-tutorial-target={target}
+          ref={(element) => {
+            if (element)
+              element.getBoundingClientRect = () => rect(50, 80, 300, 180);
+          }}
+        />
+      ))}
+      <Tutorial open onClose={() => undefined} />
+    </>,
+  );
+  const layer = screen.getByRole('dialog').closest('.tutorial-layer')!;
+  const dialog = screen.getByRole('dialog');
+
+  expect(layer).toHaveAttribute('data-dialog-placement', 'beside');
+  expect(dialog).toHaveStyle({ left: '374px', top: '72px' });
+  fireEvent.click(screen.getByRole('button', { name: '次へ' }));
+  expect(layer).toHaveAttribute('data-dialog-placement', 'beside');
+  expect(dialog).toHaveStyle({ left: '374px' });
+  fireEvent.click(screen.getByRole('button', { name: '次へ' }));
+  expect(layer).toHaveAttribute('data-dialog-placement', 'vertical');
+  expect(dialog).toHaveStyle({ left: '42px', top: '284px' });
+});
+
+test('clamps a beside tutorial dialog inside the viewport', () => {
+  Object.defineProperty(window, 'innerWidth', {
+    configurable: true,
+    value: 500,
+  });
+  Object.defineProperty(window, 'innerHeight', {
+    configurable: true,
+    value: 320,
+  });
+  render(
+    <>
+      <div
+        data-tutorial-target="editor"
+        ref={(element) => {
+          if (element)
+            element.getBoundingClientRect = () => rect(430, 280, 100, 100);
+        }}
+      />
+      <Tutorial open onClose={() => undefined} />
+    </>,
+  );
+
+  const dialog = screen.getByRole('dialog');
+  const left = Number.parseFloat(dialog.style.left);
+  const top = Number.parseFloat(dialog.style.top);
+  expect(left).toBeGreaterThanOrEqual(16);
+  expect(left + 360).toBeLessThanOrEqual(500 - 16);
+  expect(top).toBeGreaterThanOrEqual(16);
+  expect(top + 236).toBeLessThanOrEqual(320 - 16);
+});

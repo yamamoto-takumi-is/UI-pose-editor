@@ -12,7 +12,7 @@ import {
 } from './validation';
 
 export const DEFAULT_COMPANION_URL = 'http://127.0.0.1:4317';
-export const DEFAULT_COMPANION_TIMEOUT_MS = 120_000;
+export const DEFAULT_COMPANION_TIMEOUT_MS = 300_000;
 
 type BrowserLocation = Pick<
   Location,
@@ -87,6 +87,51 @@ async function readJson(response: Response): Promise<unknown> {
       'invalid-response',
       response.status,
     );
+  }
+}
+
+async function diagnosticHttpMessage(response: Response): Promise<string> {
+  try {
+    const value = (await response.json()) as {
+      error?: unknown;
+      code?: unknown;
+      diagnostics?: {
+        requestId?: unknown;
+        elapsedMs?: unknown;
+        exitCode?: unknown;
+        candidatesSubmitted?: unknown;
+        stderrExcerpt?: unknown;
+      };
+    };
+    const diagnostics = value.diagnostics;
+    const summary = diagnostics
+      ? [
+          typeof diagnostics.elapsedMs === 'number'
+            ? `${(diagnostics.elapsedMs / 1000).toFixed(1)}秒`
+            : null,
+          typeof diagnostics.exitCode === 'number'
+            ? `終了コード ${diagnostics.exitCode}`
+            : '終了コードなし',
+          diagnostics.candidatesSubmitted === true
+            ? '候補提出あり'
+            : '候補提出なし',
+        ]
+          .filter(Boolean)
+          .join(' / ')
+      : '';
+    const detail =
+      diagnostics && typeof diagnostics.stderrExcerpt === 'string'
+        ? `\n診断: ${diagnostics.stderrExcerpt}`
+        : '';
+    const request =
+      diagnostics && typeof diagnostics.requestId === 'string'
+        ? ` [${diagnostics.requestId}]`
+        : '';
+    const code = typeof value.code === 'string' ? ` ${value.code}` : '';
+    const reason = typeof value.error === 'string' ? ` ${value.error}` : '';
+    return `Companion HTTP ${response.status}${code}${request}.${reason}${summary ? ` (${summary})` : ''}${detail}`;
+  } catch {
+    return `Companion returned HTTP ${response.status}.`;
   }
 }
 
@@ -186,10 +231,11 @@ export function createCompanionClient(
         signal,
       );
       if (!response.ok) {
+        const message = await diagnosticHttpMessage(response);
         throw new CompanionClientError(
           response.status === 429
             ? 'Another generation is in progress.'
-            : `Companion returned HTTP ${response.status}.`,
+            : message,
           response.status === 429 ? 'busy' : 'http',
           response.status,
         );

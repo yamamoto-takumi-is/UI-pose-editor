@@ -59,8 +59,42 @@ describe('Codex generation orchestration', () => {
     };
     const generator = new PoseGenerator(new PoseRequestStore(), runner, config);
     await expect(generator.generate(request)).rejects.toEqual(
-      expect.objectContaining<Partial<GenerationError>>({ code }),
+      expect.objectContaining<Partial<GenerationError>>({
+        code,
+        diagnostics: expect.objectContaining({
+          requestId: request.requestId,
+          exitCode: result.exitCode,
+          candidatesSubmitted: false,
+          elapsedMs: expect.any(Number),
+        }),
+      }),
     );
+  });
+
+  it('redacts sensitive stderr before exposing diagnostics', async () => {
+    const runner: CodexRunner = {
+      version: async () => 'fake',
+      run: async () => ({
+        exitCode: 9,
+        stderr:
+          'Bearer super-secret\nuser@example.com\nhttps://x.invalid/?token=abc',
+      }),
+    };
+    const pending = new PoseGenerator(
+      new PoseRequestStore(),
+      runner,
+      config,
+    ).generate(request);
+    await expect(pending).rejects.toMatchObject({
+      diagnostics: {
+        stderrExcerpt: expect.not.stringContaining('super-secret'),
+      },
+    });
+    await expect(pending).rejects.toMatchObject({
+      diagnostics: {
+        stderrExcerpt: expect.not.stringContaining('user@example.com'),
+      },
+    });
   });
 
   it('aborts a runner and returns a typed timeout', async () => {

@@ -18,6 +18,14 @@ function props(overrides = {}) {
 }
 
 describe('PoseEditor rendering', () => {
+  it('keeps the editor guidance outside the zoomed SVG', () => {
+    const { container } = render(<PoseEditor {...props()} />);
+    const status = container.querySelector<HTMLElement>('.editorStatusFixed');
+
+    expect(status).toHaveTextContent('ハンドルを選択してポーズを編集');
+    expect(screen.getByTestId('pose-editor')).not.toContainElement(status);
+  });
+
   it('renders the complete character and visible editing handles', () => {
     const { container } = render(<PoseEditor {...props()} />);
 

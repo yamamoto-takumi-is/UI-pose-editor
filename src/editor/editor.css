@@ -4,6 +4,16 @@
   color: #1f2937;
 }
 
+.editorStatusFixed {
+  width: min(18rem, 100%);
+  margin-bottom: 0.5rem;
+  border: 1px solid #64748b;
+  padding: 0.45rem 0.75rem;
+  background: rgb(255 255 255 / 92%);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
 .poseCanvas {
   display: block;
   width: 100%;
@@ -126,19 +136,6 @@
   stroke-dasharray: 7 5;
   stroke-width: 4;
   pointer-events: none;
-}
-
-.editorStatus rect {
-  fill: rgb(255 255 255 / 92%);
-  stroke: #64748b;
-  stroke-width: 1;
-}
-
-.editorStatus text {
-  fill: #1f2937;
-  font:
-    600 16px system-ui,
-    sans-serif;
 }
 
 .constraintFeedback text {

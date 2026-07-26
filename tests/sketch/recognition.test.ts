@@ -128,6 +128,21 @@ describe('deterministic full-body recognition', () => {
     expect(positions.leftFoot.x).toBeGreaterThan(candidate.pose.torso.x);
   });
 
+  it('normalizes limbs drawn from the hand or foot back toward the torso', () => {
+    const reversed = asymmetricFullBodyStrokes.map((stroke, index) =>
+      index >= 2 ? { ...stroke, points: [...stroke.points].reverse() } : stroke,
+    );
+    const forwardPose = recognizer.recognize(
+      asymmetricFullBodyStrokes,
+      basePose,
+    ).candidates[0]!.pose;
+    const reversedPose = recognizer.recognize(reversed, basePose).candidates[0]!
+      .pose;
+
+    expect(reversedPose.joints).toEqual(forwardPose.joints);
+    expect(reversedPose.bendHints).toEqual(forwardPose.bendHints);
+  });
+
   it('exposes neck, shoulder and hip anchors and follows every proximal direction', () => {
     const result = recognizer.recognize(asymmetricFullBodyStrokes, basePose);
     const points = computeJointPositions(result.candidates[0]!.pose).points;

@@ -4,6 +4,7 @@ import type { CompanionConfig } from '../../companion/src/config';
 import { loadConfig } from '../../companion/src/config';
 import { createCompanionServer } from '../../companion/src/server';
 import type { CodexRunner } from '../../companion/src/codex/runner';
+import { standingPoseFixture } from '../fixtures/standingPose';
 
 const config: CompanionConfig = {
   host: '127.0.0.1',
@@ -35,8 +36,8 @@ async function withServer(
 }
 
 describe('Companion HTTP contract', () => {
-  it('uses the same 120 second production budget as the browser', () => {
-    expect(loadConfig({}, process.cwd()).requestTimeoutMs).toBe(120_000);
+  it('uses the same 300 second diagnostic budget as the browser', () => {
+    expect(loadConfig({}, process.cwd()).requestTimeoutMs).toBe(300_000);
   });
 
   it('reports connected server and unavailable Codex without failing', async () => {
@@ -46,6 +47,30 @@ describe('Companion HTTP contract', () => {
       expect(await response.json()).toMatchObject({
         connected: true,
         codexAvailable: false,
+      });
+    });
+  });
+
+  it('returns bounded failure diagnostics for Codex CLI errors', async () => {
+    await withServer(async (url) => {
+      const response = await fetch(`${url}/api/pose-candidates`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          requestId: 'diagnostic-request',
+          prompt: '右腕を上げる',
+          currentPose: standingPoseFixture,
+        }),
+      });
+      expect(response.status).toBe(502);
+      expect(await response.json()).toMatchObject({
+        code: 'cli-failed',
+        diagnostics: {
+          requestId: 'diagnostic-request',
+          exitCode: 1,
+          candidatesSubmitted: false,
+          elapsedMs: expect.any(Number),
+        },
       });
     });
   });

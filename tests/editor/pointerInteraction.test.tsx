@@ -125,6 +125,27 @@ function drag(
 }
 
 describe('pointer interaction', () => {
+  it('clears the current selection when the empty canvas is pressed', () => {
+    const { container, callbacks } = renderEditor();
+    fireEvent.pointerDown(
+      container.querySelector('[data-handle="joint:leftShoulder"]')!,
+      { pointerId: 1, button: 0, clientX: 300, clientY: 300 },
+    );
+    expect(callbacks.onSelectionChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ kind: 'joint', joint: 'leftShoulder' }),
+    );
+
+    fireEvent.pointerDown(container.querySelector('.canvasBackground')!, {
+      pointerId: 2,
+      button: 0,
+      clientX: 40,
+      clientY: 40,
+    });
+
+    expect(callbacks.onSelectionChange).toHaveBeenLastCalledWith(null);
+    expect(callbacks.onPreviewPose).toHaveBeenLastCalledWith(null);
+  });
+
   beforeAll(() => {
     class TestPointerEvent extends MouseEvent {
       readonly pointerId: number;
@@ -387,7 +408,7 @@ describe('pointer interaction', () => {
 
     expect(container.querySelector('[data-testid="ghost-pose"]')).toBeVisible();
     expect(container.querySelector('[data-testid="ik-guide"]')).toBeVisible();
-    expect(container.querySelector('[role="status"] text')).toHaveTextContent(
+    expect(container.querySelector('.editorStatusFixed')).toHaveTextContent(
       '左手をIKで移動',
     );
   });

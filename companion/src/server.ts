@@ -174,12 +174,15 @@ export function createCompanionServer(dependencies: ServerDependencies = {}) {
         const generationRequest = parseGenerationRequest(
           await readJson(request),
         );
+        const startedAt = Date.now();
         console.info(`[${generationRequest.requestId}] generation started`);
         const result = await generator.generate(
           generationRequest,
           controller.signal,
         );
-        console.info(`[${generationRequest.requestId}] generation completed`);
+        console.info(
+          `[${generationRequest.requestId}] generation completed elapsedMs=${Date.now() - startedAt} candidates=${result.candidates.length}`,
+        );
         json(response, 200, result, origin);
         return;
       }
@@ -198,6 +201,15 @@ export function createCompanionServer(dependencies: ServerDependencies = {}) {
       }
       json(response, 404, { error: 'Not found.' }, origin);
     } catch (error) {
+      if (error instanceof GenerationError) {
+        console.error(
+          JSON.stringify({
+            event: 'generation-failed',
+            code: error.code,
+            ...error.diagnostics,
+          }),
+        );
+      }
       const status =
         error instanceof BodyTooLargeError
           ? 413
@@ -214,6 +226,14 @@ export function createCompanionServer(dependencies: ServerDependencies = {}) {
         {
           error:
             error instanceof Error ? error.message : 'Unexpected server error.',
+          ...(error instanceof GenerationError
+            ? {
+                code: error.code,
+                ...(error.diagnostics
+                  ? { diagnostics: error.diagnostics }
+                  : {}),
+              }
+            : {}),
         },
         origin,
       );

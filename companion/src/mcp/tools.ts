@@ -10,6 +10,7 @@ import {
   InputValidationError,
   parseSubmittedCandidates,
 } from '../schemas/validation.js';
+import { assertSubmittedCandidates } from './inputSchema.js';
 import type { PoseRequestStore } from '../store/requestStore.js';
 
 interface PoseCore {
@@ -66,13 +67,15 @@ export function createPoseMcpTools(
 
     submitPoseCandidates(requestId, value) {
       const request = store.get(requestId);
-      if (!request) throw new InputValidationError('Unknown requestId.');
+      if (!request)
+        throw new InputValidationError('requestId: unknown request.');
       const poseValidation = core.validatePose(request.currentPose);
       if (!poseValidation.ok) {
         throw new InputValidationError(
-          `Invalid current pose: ${poseValidation.errors.join('; ')}`,
+          `currentPose: ${poseValidation.errors.join('; ')}`,
         );
       }
+      assertSubmittedCandidates(value);
       const submitted = parseSubmittedCandidates(value);
       const candidates = submitted.map((candidate, index): PoseCandidate => {
         const result = core.applyPoseCommands(
@@ -81,7 +84,7 @@ export function createPoseMcpTools(
         );
         if (!result.ok) {
           throw new InputValidationError(
-            `Candidate ${index + 1} is invalid: ${result.errors.join('; ')}`,
+            `candidates[${index}].commands: ${result.errors.join('; ')}`,
           );
         }
         return {
@@ -102,7 +105,7 @@ export function createPoseMcpTools(
       );
       if (distinctPoses.size !== candidates.length) {
         throw new InputValidationError(
-          'Candidates must produce three different poses.',
+          'candidates: must produce three different poses.',
         );
       }
       store.submit(requestId, candidates);

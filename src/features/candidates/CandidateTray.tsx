@@ -16,7 +16,10 @@ export function CandidateTray({
   onApply,
   onDismiss,
 }: CandidateTrayProps) {
-  const shown = candidates.slice(0, 3);
+  const shown =
+    candidates[0]?.source === 'sketch'
+      ? candidates.slice(0, 1)
+      : candidates.slice(0, 3);
   return (
     <section aria-label="姿勢候補">
       {shown.map((candidate) => (
@@ -53,7 +56,7 @@ export function CandidateTray({
           onDismiss();
         }}
       >
-        閉じる
+        閉じる（現状の人形姿勢）
       </button>
     </section>
   );

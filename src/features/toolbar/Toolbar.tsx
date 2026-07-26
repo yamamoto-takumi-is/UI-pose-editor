@@ -8,6 +8,7 @@ export interface ToolbarProps {
   onZoomChange(zoom: number): void;
   onExport(format: 'png' | 'jpeg'): void;
   onTutorial(): void;
+  onViewRecords?(): void;
   onFinish(): void;
 }
 
@@ -65,6 +66,9 @@ export function Toolbar(props: ToolbarProps) {
       </button>
       <button type="button" onClick={props.onTutorial}>
         チュートリアル
+      </button>
+      <button type="button" onClick={() => props.onViewRecords?.()}>
+        記録を見る
       </button>
       <button type="button" onClick={props.onFinish}>
         終了

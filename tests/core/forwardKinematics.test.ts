@@ -50,6 +50,9 @@ describe('computeJointPositions', () => {
     expect(distance(points.leftKnee, points.leftFoot)).toBeCloseTo(
       DEFAULT_DIMENSIONS.shin,
     );
+    expect(DEFAULT_DIMENSIONS.forearm).toBeGreaterThan(
+      DEFAULT_DIMENSIONS.upperArm,
+    );
   });
 
   it('opens both arms away from the torso without overlapping its joints', () => {

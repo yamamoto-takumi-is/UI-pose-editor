@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import {
   HISTORY_LIMIT,
   ResetDialog,
+  SavedPoseGallery,
   addSavedPose,
   createPoseHistory,
   hasUnsavedPose,
@@ -61,6 +62,38 @@ test('saved poses ignore corrupt versions and confirm overflow', () => {
     addSavedPose(Array(8).fill(valid), { ...valid, id: 'new' }, () => false),
   ).toHaveLength(8);
   expect(hasUnsavedPose(pose(2), pose(0), pose(1))).toBe(true);
+});
+
+test('saved pose thumbnails only preview and require the explicit apply button', () => {
+  const saved: SavedPose = {
+    id: 'saved-one',
+    version: 1,
+    pose: pose(),
+    thumbnailSvg: '<svg />',
+    textureId: 'paper',
+    savedAt: 1,
+    label: '姿勢 1',
+  };
+  const preview = vi.fn();
+  const restore = vi.fn();
+  render(
+    <SavedPoseGallery
+      poses={[saved]}
+      selectedId={saved.id}
+      onPreview={preview}
+      onRestore={restore}
+      onDelete={vi.fn()}
+    />,
+  );
+
+  fireEvent.click(screen.getByRole('listitem'));
+  expect(preview).toHaveBeenCalledWith(saved.pose, saved.id);
+  expect(restore).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'この候補を右に適用' }));
+  expect(restore).toHaveBeenCalledWith(saved);
+  expect(
+    screen.queryByRole('button', { name: 'プレビューを閉じる' }),
+  ).not.toBeInTheDocument();
 });
 
 test('reset dialog exposes three choices, traps focus, and cancels with Escape', () => {

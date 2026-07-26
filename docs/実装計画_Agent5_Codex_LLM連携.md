@@ -171,3 +171,17 @@ Codex CLIを通常テストで実際に呼ばず、fake runnerを注入する。
 - ngrokスクリプトは、OAuth provider（既定はGoogle）と許可メールを指定し、許可メールなしでは起動しない。ngrokを先に起動してHTTPS URLを取得し、そのoriginだけを許可してCompanionを起動する。終了時は自身が起動した子プロセスだけを停止する。
 - ngrok authtoken、参加者メール、認証情報をファイルへ保存しない。
 - `src/app/`、共有契約、ルート設定、lockfile は編集しない。
+
+# 第4版 502診断
+
+- browserとCompanionの診断上限を300秒へ一時拡張する。上限延長自体はtokenを消費せず、継続生成分だけが利用量になり得る。
+- 失敗responseへerror code、request ID、経過ms、exit code、候補提出有無、安全化したstderr要約を含める。
+- stderrはANSI、Bearer値、email、token/key/secret/code query値を伏せ、末尾8行・1200文字に制限する。promptやOAuth情報は記録しない。
+- terminalは成功時に経過msと候補数、失敗時に同じ診断を構造化JSONで記録する。
+
+# 第5版 MCP候補schema
+
+- `submit_pose_candidates`のMCP入力schemaへ、exact 3 candidates、候補の許可key、1〜32 command、全`PoseCommand` discriminated unionを明記する。
+- promptへ公開schemaと一致する正規例を1つ示し、複数のwrapper形式を試行させない。
+- validation errorは`candidates[0].commands[1]...`のようなpath付きで返し、修正可能な診断にする。
+- 86.9秒・exit code 0・候補なしの502はtimeoutではなくschema拒否として扱い、単純な上限延長を修正策にしない。

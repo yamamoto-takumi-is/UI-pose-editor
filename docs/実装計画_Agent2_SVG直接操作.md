@@ -132,3 +132,9 @@ tests/editor/
 - 同一handleの連続2 drag、別handle、clickのみ、pointercancel、touch相当を回帰テストする。
 - 選択表示を消すだけで症状を隠さず、再選択・再dragが成立することを検査する。
 - 他Agent領域、共有契約、root設定、lockfileを編集しない。
+
+# 第4版 背景解除と固定案内
+
+- status案内はzoom対象SVG外へ置き、文字サイズを固定する。
+- `canvasBackground`のpointer downだけでselectionとpreviewを解除する。人形・handle操作では解除しない。
+- 背景解除後も現在姿勢とUndo履歴は変更しない。

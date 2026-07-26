@@ -59,8 +59,8 @@ describe('browser Companion client', () => {
     );
   });
 
-  it('uses the same 120 second production budget as Companion', () => {
-    expect(DEFAULT_COMPANION_TIMEOUT_MS).toBe(120_000);
+  it('uses the same 300 second diagnostic budget as Companion', () => {
+    expect(DEFAULT_COMPANION_TIMEOUT_MS).toBe(300_000);
   });
   it('treats an unavailable Companion as a disconnected health state', async () => {
     const client = createCompanionClient({
@@ -89,6 +89,35 @@ describe('browser Companion client', () => {
 
     await expect(client.generateCandidates(request)).rejects.toMatchObject({
       code: 'invalid-response',
+    });
+  });
+
+  it('surfaces safe Companion diagnostics for an HTTP failure', async () => {
+    const client = createCompanionClient({
+      fetch: vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            error: 'Codex CLI exited with code 7.',
+            code: 'cli-failed',
+            diagnostics: {
+              requestId: request.requestId,
+              elapsedMs: 12_345,
+              exitCode: 7,
+              candidatesSubmitted: false,
+              stderrExcerpt: 'safe excerpt',
+            },
+          }),
+          { status: 502, headers: { 'content-type': 'application/json' } },
+        ),
+      ),
+    });
+
+    await expect(client.generateCandidates(request)).rejects.toMatchObject({
+      code: 'http',
+      status: 502,
+      message: expect.stringMatching(
+        /cli-failed.*12\.3秒.*終了コード 7.*候補提出なし.*safe excerpt/s,
+      ),
     });
   });
 

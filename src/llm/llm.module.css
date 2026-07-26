@@ -41,6 +41,8 @@
 
 .message {
   color: #8a2e00;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .note {

@@ -310,3 +310,14 @@ Agent 6が `src/app/` で次を接続する。
 6. Agent 6はPlaywrightへ同一handle連続dragと第3版表示のE2Eを追加する。
 7. lint、format、typecheck、unit、frontend/Companion build、Playwrightを全実行する。
 8. `info/課題情報.txt`適合性、レポートドラフト、実装説明、試行錯誤ログへ第3版差分を追記する。
+
+# 第4版 Agent 6 統合追補
+
+1. 通常／逆順の非対称strokeが同じ関節角・bend hintになる。
+2. 重なるlabelが異なる座標へ移動し、引出線を持つ。
+3. zoom対象SVG内に案内文がなく、背景pointer downで選択だけが解除される。
+4. 1024pxで左preview＋LLM、中央editor、右拡大sketchが並び、番号表示がない。
+5. previewは連続腕2本・脚2本・太い首、texture、色edge、highlight、shadowを持つ。
+6. 保存thumbnail clickだけではcommitせず、明示buttonで1 transactionを作る。
+7. fake 502が経過時間、exit code、候補提出有無、伏字stderrを返し、browserが表示する。
+8. lint、format、両typecheck、全unit、両build、全Playwrightを実行する。
