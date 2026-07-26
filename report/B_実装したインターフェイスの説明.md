@@ -50,5 +50,3 @@ MCPとpromptでは人物左右を解剖学的左右として扱います。正�
 
 - 提出・ローカル確認：`scripts/run-local.cmd`。localhost、LLMなし。
 - リモートユーザテスト：`scripts/run-user-test-ngrok.cmd -AllowedEmail ...`。ngrok HTTPS、OAuthメール制限、LLMあり。
-
-恒久公開とGitHub Pagesは使用しません。

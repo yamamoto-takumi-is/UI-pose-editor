@@ -1,6 +1,4 @@
-# 実装試行錯誤ログ
-
-## 2026-07-26 — 第4版ユーザ再テスト反映
+## 1回目
 
 - 左側四肢の崩れを、stroke内部点での接続判定、端点方向との不一致、固定順の貪欲割当へ分解した。両端のanchor距離で根元を正規化し、4肢を重複なしで一括割当する方式へ変更した。逆順の非対称fixtureが通常方向と同じ関節角・bend hintになることを確認した。
 - 認識labelへ簡易矩形衝突判定を追加し、上下左右6候補から衝突数が最小の位置を選び、引出線を付けた。実ブラウザ画像`sketch-recognition-labels.png`で首・肩・股・肘膝・手足先を目視した。
@@ -11,7 +9,7 @@
 - 実ngrokテストで観測されたHTTP 502を次回特定できるよう、browser/Companion上限を300秒へ揃えた。経過ms、exit code、候補提出有無、request ID、末尾8行・1200文字の伏字stderrをresponseと構造化terminal logへ追加した。
 - 最終検査はlint、format、frontend/Companion typecheck、Vitest 29 files・143 tests、両build、Playwright Chromium 6 E2Eが成功した。1024px全体画像と認識label画像を目視確認した。
 
-## 2026-07-26 — 第3版ユーザ再テスト反映
+## 2回目
 
 - Agent 1〜4へ所有範囲を分け、肩anchor、同一部位の再ドラッグ、スケッチ根元anchor、完成previewを並列修正した。共有契約、root設定、lockfileは変更していない。
 - 同一腕を動かした後に再操作できない問題を実ブラウザで再現した。原因は選択・focus表示用CSSが透明な腕hit線を52から4 viewBox単位へ上書きしていたことであり、pointer状態ではなく描画とhit geometryのCSS競合だった。
@@ -21,7 +19,7 @@
 - 完成previewの4腕区間を44 viewBox単位のtexture付きカプセルへ変更し、背景を`#eef1ed`へ変更した。画面、保存サムネイル、新規exportで表現を統一した。
 - 最終検査はlint、format、frontend/Companion typecheck、Vitest 29 files・135 tests、両build、Playwright Chromium 6 E2Eが成功した。1024pxと1440pxの実画面を更新し、1024px画像を親が目視確認した。
 
-## 2026-07-26 — 第2版改善
+## 3回目
 
 - GitHub Pages方針を廃止し、localhost提出版とOAuth付きngrokユーザテスト版の2経路へ設計を更新した。
 - Agent 1〜5へ所有パスを分けて再委任し、自然な初期姿勢、太い腕と胴体面回転、スケッチ整合、spotlight tutorial、rich texture、LLM応答改善を並列実装した。
@@ -33,7 +31,7 @@
 - 最終時点でngrok CLI未導入、Codex未ログインのため実接続を捏造せず、script構文、必須引数拒否、fake runner、同一origin clientを自動検査した。
 - 統合検査はlint、format、frontend/Companion typecheck、Vitest 29 files・123 tests、両build、Playwright Chromium 5 E2Eを実施した。1024pxと1440pxの実画面を更新した。
 
-## 2026-07-26 — 第5版 再テスト診断
+## 4回目
 
 - 実Companionは86.9秒、Codex終了code 0で完了したが、`submit_pose_candidates`が`-32602 Invalid candidate`となり候補未提出だった。timeoutではなく、厳格なserver validationに対してMCP公開schemaとpromptの形式説明が不足していたことを根因とした。
 - `submit_pose_candidates`へ完全なJSON Schema、正規提出例、候補番号・field path付きerrorを追加し、形式推測の反復と約3万token消費を抑える方針へ変更した。
@@ -45,7 +43,7 @@
 - 第5版統合後はlint、format check、root/Companion typecheck、Vitest 32 files・159 tests、frontend/Companion build、Playwright Chromium 7 E2Eが成功した。1024px screenshotで前腕比率、胴体前面、3列配置を目視確認した。
 - 対話式ブラウザの接続先一覧が空だったため、追加の手動クリック確認は実施できなかった。Playwrightの実Chromium操作を検証根拠とし、実Codex/MCP再smokeと同様に未検証範囲を明記する。
 
-## 2026-07-26 — Phase 0：開始ゲート
+## Phase 0：開始ゲート
 
 - 一次資料 `info/課題情報.txt` と指定計画書を全文確認した。
 - 課題文の「合計12自由度」と列挙内容（3 + 8 + 2 = 13スカラー）の不一致は、列挙された全変数を実装し、レポートで注記する方針を維持した。
@@ -55,7 +53,7 @@
 - `.codex/config.toml` と Agent 1〜5 の定義、最大同時実行設定を確認した。
 - Chrome の通常ユーザープロファイルをコマンドから直接開く確認は sandbox 権限で失敗した。ブラウザ検証は分離された in-app browser を使う。
 
-## 2026-07-26 — Phase 1：基準スキャフォールド
+## Phase 1：基準スキャフォールド
 
 - React、TypeScript、Vite、ESLint、Prettier、Vitest、Testing Library、Playwright の設定を作成した。
 - GitHub Pages を想定して Vite の `base` を相対パスにした。外部公開は行わない。
@@ -68,7 +66,7 @@
 - 基準検査：lint成功、format check成功、typecheck成功、Vitest 2件成功、production build成功。
 - 計画上の基準commitと `baseline/contracts-v1` タグ作成は、main履歴を変更する操作として実行環境の承認審査に拒否された。回避操作は行わず、未コミットの基準差分を所有範囲で保護したまま並列実装へ進む。
 
-## 2026-07-26 — Phase 2：Agent 1〜5並列実装
+## Phase 2：Agent 1〜5並列実装
 
 - Agent 1へ姿勢モデル、FK、IK、制約、4テンプレートを委任。所有範囲は`src/core/`, `tests/core/`。固定寸法は胴体160×220、頭半径55、首35、骨盤100、上腕115、前腕105、大腿145、すね135を採用した。
 - Agent 2へSVG直接操作、Pointer Events、キーボード、ゴースト、IK照準、制約表示、アクセシビリティを委任。所有範囲は`src/editor/`, `tests/editor/`。
@@ -78,7 +76,7 @@
 - 全Agentへ共有契約・root設定・lockfile・commitの変更禁止、所有範囲外の変更禁止、親へは要約だけを返す条件を付けた。
 - 担当検査はAgent 1が24件、Agent 2が21件、Agent 3が9件、Agent 4が8件、Agent 5が19件成功した。並列作業中の全体typecheck一時失敗は、作業途中の別担当ファイルが原因で、全員完了後には解消した。
 
-## 2026-07-26 — Phase 3：統合と限定修正
+## Phase 3：統合と限定修正
 
 - 所有範囲監査で、Agent 1〜5による共有契約、root設定、lockfileへの無断変更がないことを確認した。
 - Agent 5の生成endpointが共通契約の`POST /api/pose-candidates`ではなく`/generate`だった。Agent 5へ限定修正を1回委任し、client、server、tests、READMEを共通契約へ統一した。担当19 testsと両typecheckが成功した。
@@ -89,7 +87,7 @@
 - 最初の全検査でsubagent所有ファイル28件のPrettier差異を検出した。機械整形後、format checkは成功した。テストや型を緩めていない。
 - 統合後は27 test files、85 tests、lint、format check、typecheck、production buildが成功した。
 
-## 2026-07-26 — Phase 4：ブラウザ・Companion検証
+## Phase 4：ブラウザ・Companion検証
 
 - Playwright Chromium E2Eで、キーボード編集、Undo有効化、保存履歴、リセット3択、任意チュートリアルを確認した。
 - fake Companionをbrowser routeで接続し、自然言語から3候補を表示し、適用前はUndo不能、明示適用後だけUndo可能になることを確認した。
@@ -100,7 +98,7 @@
 - Companion production bundle、`127.0.0.1:4317/health`、Codex認証、`dist/`同一origin配信を親が再検証した。
 - Agent 5の実Codex smokeは認証、MCP handshake、`list_pose_templates`まで成功した。実3候補提出は必須60秒timeoutでHTTP 504となった。fake runnerによる候補提出は成功しているが、実候補生成は未検証として残す。
 
-## 2026-07-26 — Phase 5：課題適合性監査
+## Phase 5：課題適合性監査
 
 - `info/課題情報.txt`を再読し、原文要件ごとの適合表を`report/課題適合性監査.md`へ作成した。
 - 一次資料の必須実装要件は満たした。課題文の「合計12」と列挙した13スカラーの不一致は勝手に削らず、列挙優先の実装と注記を維持した。
@@ -108,7 +106,7 @@
 - 制約解除は通常関節上限だけを外し、有限値、角度±2π、座標安全上限を維持する。Agent 2のfocused testsは24件成功した。
 - 2名のユーザテスト、動画、外部公開、3分発表、zip/LMS提出は今回の停止地点より後の人間作業であり、結果を捏造しない。
 
-## 2026-07-26 — Phase 6：レポートと最終検査
+## Phase 6：レポートと最終検査
 
 - 課題一次資料をレポート作成前に再読し、実装済みコードと一次資料だけを根拠に`report/レポートドラフト.md`を作成した。
 - 1440×900と1024×768の実画面を図として挿入し、UI操作、Human-in-the-loop、FK/IK、制約、スケッチ認識、Companion/MCP安全境界、生成AIとユーザーの役割を記載した。
@@ -117,7 +115,7 @@
 - 本番依存のsecurity auditは脆弱性0件。秘密情報らしい値がsource・reportへ入っていないことを検索確認した。
 - 外部deploy、push、ユーザテスト、動画撮影、最終提出は行っていない。
 
-## 2026-07-26 — 第6版 LLM候補表示と人物左右
+## 第6版 LLM候補表示と人物左右
 
 - 完全MCP schema追加後、ユーザー再テストでスケッチ認識と実Codex 3候補生成が成功した。
 - 実Codex候補は生成できたが、sticky候補trayがeditorとsketchを覆っていた。候補をworkspaceより前のdocument flowへ移し、3件を横一列、説明を最大2行にした。
@@ -127,7 +125,7 @@
 - 統合後はlint、format check、root/Companion typecheck、Vitest 32 files・161 tests、frontend/Companion build、Playwright Chromium 7 E2Eが成功した。
 - 第6版時点ではPlaywrightで3 cardがworkspace上部の同一行にあることを確認した。第7版で配置基準を更新したため、現在は中央editor直下の同一行・中央欄内への収まり・右sketch直下への配置を検査する。
 
-## 2026-07-26 — 第7版 候補欄の入力元別配置
+## 第7版 候補欄の入力元別配置
 
 - 第6版のworkspace上部候補trayは非重畳だったが、LLM入力欄との視線距離が長かった。LLM候補を中央editor直下、スケッチ候補を右sketch直下のgrid slotへ移した。
 - 中央欄へ3候補と閉じるボタンを置いた初回案では、閉じるボタンの`white-space: nowrap`が幅を占有し、候補名が縦書き状になった。閉じる幅を固定し、各候補内を名称・説明・適用の縦積みに変更して3件を一列のまま判読可能にした。
@@ -136,7 +134,7 @@
 - 記録同意の`pending`と`declined`を分け、未回答だけ最下部の同意ボタンへ誘導する文言へ変更した。
 - focused unit 14件とPlaywrightのLLM／スケッチ候補経路を先に通し、実画面画像を目視確認してから全検査へ進めた。最終的にlint、format check、root/Companion typecheck、Vitest 32 files・163 tests、frontend/Companion build、Playwright Chromium 7 E2Eが成功した。
 
-## 2026-07-27 — ユーザーテスト後改善
+## ユーザーテスト後改善
 
 - Mac Chromeで主要領域とLLM候補を同時に見渡しにくい観察を受け、header、余白、左列、editor/sketch canvas、候補カードを圧縮した。editorとsketchの外枠を同高にし、LLM候補表示中だけ主要行を追加圧縮する。
 - 最上部をチュートリアル・記録閲覧・終了だけにし、Undo/Redo/reset/人形zoomをeditorへ、PNGを完成previewへ移した。JPEGと英語小見出しを削除した。
@@ -146,7 +144,7 @@
 - 初回の1024px画像では左列の下部が内部で見切れたため、左列の文字・preview・余白をもう一段圧縮し、機能を残したまま再撮影した。
 - 最終検査はlint、format check、root/Companion typecheck、Vitest 33 files・174 tests、frontend/Companion build、Playwright Chromium 7 E2Eが成功した。
 
-## 2026-07-27 — 第9版 最終表示調整
+## 第9版 最終表示調整
 
 - 「全体表示」を削除し、editor statusを枠なしでcanvas下へ移した。
 - 左列をeditorの固定高から切り離した。保存姿勢1件を追加した1024×768 E2EでpreviewとLLMの`scrollHeight <= clientHeight`を確認した。
