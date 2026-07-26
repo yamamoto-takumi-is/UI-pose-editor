@@ -193,3 +193,9 @@ Codex CLIを通常テストで実際に呼ばず、fake runnerを注入する。
 - runningでは人物右腕＋人物左脚の対角運動と、意図しないlimb crossing回避を明示する。
 - canonical exampleの`rightHand` targetを画面左へ置き、説明との矛盾を解消する。
 - LLM欄には遅延・意図不一致の可能性と確認後適用を短い注意文で表示する。
+
+# 第7版 LLM候補欄と生成ガード
+
+- LLM候補3件は中央editor直下へ横一列で表示し、狭いカード内でも候補名と適用操作を判読できる構造にする。
+- 未選択スケッチ候補がある場合はCompanionへrequestを送らず、先にスケッチ候補を適用または閉じるようdialog表示する。
+- 同一LLM入力元の再生成は許可し、既存の診断・timeout・MCP schema契約は変更しない。

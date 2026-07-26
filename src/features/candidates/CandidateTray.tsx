@@ -43,11 +43,15 @@ export function CandidateTray({
           </p>
           <h3>{candidate.label}</h3>
           <p className="candidate-description">{candidate.description}</p>
-          {candidate.warnings.map((warning) => (
-            <p className="candidate-warning" role="alert" key={warning}>
-              ⚠ {warning}
-            </p>
-          ))}
+          {candidate.warnings.length > 0 ? (
+            <div className="candidate-warnings">
+              {candidate.warnings.map((warning) => (
+                <p className="candidate-warning" role="alert" key={warning}>
+                  ⚠ {warning}
+                </p>
+              ))}
+            </div>
+          ) : null}
           <button type="button" onClick={() => onApply(candidate)}>
             適用
           </button>

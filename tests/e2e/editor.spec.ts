@@ -166,7 +166,7 @@ test('guards records without consent and confirms the terminal finish screen', a
 
   await page.getByRole('button', { name: '記録を見る' }).click();
   await expect(
-    page.getByText('同意していないので、記録を見ることはできません'),
+    page.getByText('画面最下部の確認ボタンで同意してください'),
   ).toBeVisible();
   await page.getByRole('button', { name: '閉じる' }).click();
 
@@ -222,7 +222,13 @@ test('previews three fake Companion candidates and applies only on demand', asyn
               },
             },
             changedParts: ['wholeBody'],
-            warnings: [],
+            warnings:
+              index === 0
+                ? [
+                    '左右の割り当てを確認してください',
+                    '肩への接続を補正しました',
+                  ]
+                : [],
           })),
         },
       });
@@ -238,39 +244,76 @@ test('previews three fake Companion candidates and applies only on demand', asyn
     page.getByText(/生成に時間がかかったり意図と異なったり/),
   ).toBeVisible();
 
-  const candidateDock = page.locator('.candidate-dock');
+  const candidateDock = page.locator('.llm-candidate-dock');
   const candidateCards = candidateDock.getByRole('article');
-  const [dockBox, workspaceBox, previewBox, editorBox, cardBoxes] =
-    await Promise.all([
-      candidateDock.boundingBox(),
-      page.locator('.workspace').boundingBox(),
-      page.locator('.preview-card').boundingBox(),
-      page.locator('.editor-card').boundingBox(),
-      candidateCards.evaluateAll((cards) =>
-        cards.map((card) => {
-          const box = card.getBoundingClientRect();
-          return { x: box.x, y: box.y, width: box.width, height: box.height };
-        }),
-      ),
-    ]);
+  const [dockBox, editorBox, cardBoxes] = await Promise.all([
+    candidateDock.boundingBox(),
+    page.locator('.editor-card').boundingBox(),
+    candidateCards.evaluateAll((cards) =>
+      cards.map((card) => {
+        const box = card.getBoundingClientRect();
+        return { x: box.x, y: box.y, width: box.width, height: box.height };
+      }),
+    ),
+  ]);
   expect(dockBox).not.toBeNull();
-  expect(workspaceBox).not.toBeNull();
-  expect(previewBox).not.toBeNull();
   expect(editorBox).not.toBeNull();
-  if (dockBox && workspaceBox && previewBox && editorBox) {
-    expect(dockBox.y + dockBox.height).toBeLessThanOrEqual(workspaceBox.y + 1);
-    expect(dockBox.y + dockBox.height).toBeLessThanOrEqual(previewBox.y + 1);
-    expect(dockBox.y + dockBox.height).toBeLessThanOrEqual(editorBox.y + 1);
+  if (dockBox && editorBox) {
+    expect(dockBox.y).toBeGreaterThanOrEqual(
+      editorBox.y + editorBox.height - 1,
+    );
+    expect(Math.abs(dockBox.x - editorBox.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(dockBox.width - editorBox.width)).toBeLessThanOrEqual(1);
   }
   expect(new Set(cardBoxes.map((box) => Math.round(box.y))).size).toBe(1);
-  expect(cardBoxes.every((box) => box.width >= 220)).toBe(true);
+  expect(cardBoxes.every((box) => box.width > 0)).toBe(true);
+  if (dockBox) {
+    expect(
+      cardBoxes.every(
+        (box) =>
+          box.x >= dockBox.x && box.x + box.width <= dockBox.x + dockBox.width,
+      ),
+    ).toBe(true);
+  }
   await expect(
     candidateCards.first().locator('.candidate-description'),
   ).toHaveCSS('-webkit-line-clamp', '2');
+  const llmWarningBoxes = await candidateCards
+    .first()
+    .locator('.candidate-warning')
+    .evaluateAll((warnings) =>
+      warnings.map((warning) => {
+        const box = warning.getBoundingClientRect();
+        return { top: box.top, bottom: box.bottom };
+      }),
+    );
+  expect(llmWarningBoxes).toHaveLength(2);
+  expect(llmWarningBoxes[0]!.bottom).toBeLessThanOrEqual(
+    llmWarningBoxes[1]!.top + 1,
+  );
   await page.screenshot({
     path: 'report/figures/llm-candidates-horizontal.png',
     fullPage: true,
   });
+
+  const sketchCanvas = page.getByLabel('全身スケッチ入力');
+  await sketchCanvas.scrollIntoViewIfNeeded();
+  const sketchBox = await sketchCanvas.boundingBox();
+  expect(sketchBox).not.toBeNull();
+  if (sketchBox) {
+    await drawStroke(page, sketchBox, [
+      { x: 150, y: 100 },
+      { x: 210, y: 230 },
+    ]);
+  }
+  await page.getByRole('button', { name: '認識する' }).click();
+  const llmPendingDialog = page.getByRole('dialog', {
+    name: '候補を先に確認してください',
+  });
+  await expect(llmPendingDialog).toContainText(
+    'LLMの自然言語候補を適用するか否かが未選択です',
+  );
+  await llmPendingDialog.getByRole('button', { name: '閉じる' }).click();
 
   const undo = page.getByRole('button', { name: 'Undo' });
   await expect(undo).toBeDisabled();
@@ -285,6 +328,16 @@ test('previews three fake Companion candidates and applies only on demand', asyn
 test('recognizes a full-body sketch and offers candidates before applying', async ({
   page,
 }) => {
+  await page.route('http://127.0.0.1:4317/health', async (route) => {
+    await route.fulfill({
+      json: {
+        connected: true,
+        codexAvailable: true,
+        version: 'fake-e2e',
+        message: 'ready',
+      },
+    });
+  });
   await page.goto('/');
   const canvas = page.getByLabel('全身スケッチ入力');
   const box = await canvas.boundingBox();
@@ -329,6 +382,39 @@ test('recognizes a full-body sketch and offers candidates before applying', asyn
 
   await page.getByRole('button', { name: '認識する' }).click();
   await expect(page.getByRole('article').first()).toBeVisible();
+  const sketchCandidateDock = page.locator('.sketch-candidate-dock');
+  const [sketchDockBox, sketchPanelBox] = await Promise.all([
+    sketchCandidateDock.boundingBox(),
+    page.locator('.sketch-card').boundingBox(),
+  ]);
+  expect(sketchDockBox).not.toBeNull();
+  expect(sketchPanelBox).not.toBeNull();
+  if (sketchDockBox && sketchPanelBox) {
+    expect(sketchDockBox.y).toBeGreaterThanOrEqual(
+      sketchPanelBox.y + sketchPanelBox.height - 1,
+    );
+    expect(Math.abs(sketchDockBox.x - sketchPanelBox.x)).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(sketchDockBox.width - sketchPanelBox.width),
+    ).toBeLessThanOrEqual(1);
+  }
+  const warningBoxes = await sketchCandidateDock
+    .locator('.candidate-warning')
+    .evaluateAll((warnings) =>
+      warnings.map((warning) => {
+        const box = warning.getBoundingClientRect();
+        return { top: box.top, bottom: box.bottom };
+      }),
+    );
+  for (let index = 1; index < warningBoxes.length; index += 1) {
+    expect(warningBoxes[index - 1]!.bottom).toBeLessThanOrEqual(
+      warningBoxes[index]!.top + 1,
+    );
+  }
+  await page.screenshot({
+    path: 'report/figures/sketch-candidate-slot.png',
+    fullPage: true,
+  });
   for (const anchorId of [
     'neck-anchor',
     'leftArm-anchor',
@@ -338,15 +424,24 @@ test('recognizes a full-body sketch and offers candidates before applying', asyn
   ]) {
     await expect(page.locator(`[data-overlay-id="${anchorId}"]`)).toBeVisible();
   }
-  await page.locator('.candidate-dock').evaluate((element) => {
+  await sketchCandidateDock.evaluate((element) => {
     element.setAttribute('hidden', '');
   });
   await page.locator('[data-tutorial-target="sketch"]').screenshot({
     path: 'report/figures/sketch-recognition-labels.png',
   });
-  await page.locator('.candidate-dock').evaluate((element) => {
+  await sketchCandidateDock.evaluate((element) => {
     element.removeAttribute('hidden');
   });
+  await page.getByLabel('作りたいポーズ').fill('走るポーズ');
+  await page.getByRole('button', { name: '候補を生成' }).click();
+  const pendingDialog = page.getByRole('dialog', {
+    name: '候補を先に確認してください',
+  });
+  await expect(pendingDialog).toContainText(
+    'スケッチを適用するか否かが未選択です',
+  );
+  await pendingDialog.getByRole('button', { name: '閉じる' }).click();
   await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
   await page
     .getByRole('article')

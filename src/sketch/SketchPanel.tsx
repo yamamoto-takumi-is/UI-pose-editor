@@ -15,6 +15,7 @@ export interface SketchPanelProps {
   basePose: PoseState;
   recognizer?: SketchRecognizer;
   showCandidateSummary?: boolean;
+  onBeforeRecognize?(): boolean;
   onPreviewCandidate?(candidate: PoseCandidate | null): void;
   onApplyCandidate(candidate: PoseCandidate): void;
   onRecognition?(result: SketchRecognitionResult): void;
@@ -30,6 +31,7 @@ export function SketchPanel({
   basePose,
   recognizer = sketchRecognizer,
   showCandidateSummary = true,
+  onBeforeRecognize,
   onPreviewCandidate = () => undefined,
   onApplyCandidate,
   onRecognition,
@@ -82,6 +84,7 @@ export function SketchPanel({
           type="button"
           disabled={capture.strokes.length === 0}
           onClick={() => {
+            if (onBeforeRecognize && !onBeforeRecognize()) return;
             const recognition = recognizer.recognize(capture.strokes, basePose);
             setResult(recognition);
             onRecognition?.(recognition);

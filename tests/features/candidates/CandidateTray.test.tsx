@@ -13,7 +13,7 @@ test('candidates preview on focus, apply explicitly, and clear on close', () => 
     description: '説明',
     pose: pose(),
     changedParts: ['leftArm' as const],
-    warnings: ['低信頼度'],
+    warnings: ['低信頼度', '胴体との接続を補正しました'],
   };
   render(
     <CandidateTray
@@ -27,6 +27,7 @@ test('candidates preview on focus, apply explicitly, and clear on close', () => 
     />,
   );
   expect(screen.getAllByRole('article')).toHaveLength(1);
+  expect(screen.getAllByRole('alert')).toHaveLength(2);
   fireEvent.focus(screen.getByRole('article'));
   expect(preview).toHaveBeenCalledWith(candidate.pose, candidate.changedParts);
   fireEvent.click(screen.getByRole('button', { name: '適用' }));

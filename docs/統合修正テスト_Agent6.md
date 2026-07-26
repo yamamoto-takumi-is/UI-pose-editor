@@ -321,3 +321,12 @@ Agent 6が `src/app/` で次を接続する。
 6. 保存thumbnail clickだけではcommitせず、明示buttonで1 transactionを作る。
 7. fake 502が経過時間、exit code、候補提出有無、伏字stderrを返し、browserが表示する。
 8. lint、format、両typecheck、全unit、両build、全Playwrightを実行する。
+
+# 第7版 Agent 6 統合追補
+
+1. LLM候補3件が中央editor直下の同一行へ収まり、人物を覆わない。
+2. スケッチ候補1件と閉じる操作が右sketch直下へ表示され、認識overlayを覆わない。
+3. 未選択LLM候補中のスケッチ認識、未選択スケッチ候補中のLLM生成は実処理を開始せず、暗転dialogを表示する。
+4. 複数警告は赤文字を縦に並べ、互いに重ならない。
+5. 記録同意`pending`だけ最下部の確認ボタンへ誘導し、`declined`は閲覧不可を表示する。
+6. focused unitと候補2経路のPlaywrightを先に実行し、画像を目視した後、全検査を行う。

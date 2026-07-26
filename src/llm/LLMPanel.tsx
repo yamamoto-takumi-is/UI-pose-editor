@@ -15,6 +15,7 @@ export interface LLMPanelProps {
   currentPose: PoseState;
   client: CompanionClient;
   previousAcceptedIntent?: string;
+  onBeforeGenerate?(): boolean;
   onCandidates(candidates: readonly PoseCandidate[], intent: string): void;
 }
 
@@ -29,6 +30,7 @@ export function LLMPanel({
   currentPose,
   client,
   previousAcceptedIntent,
+  onBeforeGenerate,
   onCandidates,
 }: LLMPanelProps) {
   const [prompt, setPrompt] = useState('');
@@ -65,6 +67,7 @@ export function LLMPanel({
   const submit = async () => {
     const intent = prompt.trim();
     if (!intent || intent.length > MAX_PROMPT_LENGTH) return;
+    if (onBeforeGenerate && !onBeforeGenerate()) return;
     const controller = new AbortController();
     activeRequest.current = controller;
     setState('submitting');

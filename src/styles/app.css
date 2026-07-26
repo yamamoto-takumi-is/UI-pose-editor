@@ -165,7 +165,9 @@ h1 {
     minmax(12rem, 0.42fr)
     minmax(27rem, 1fr)
     minmax(30rem, 1.18fr);
-  grid-template-areas: 'preview editor sketch';
+  grid-template-areas:
+    'preview editor sketch'
+    'preview llm-candidates sketch-candidates';
   gap: 0.7rem;
   max-width: 1600px;
   margin: 0 auto;
@@ -184,6 +186,14 @@ h1 {
 
 .sketch-card {
   grid-area: sketch;
+}
+
+.llm-candidate-dock {
+  grid-area: llm-candidates;
+}
+
+.sketch-candidate-dock {
+  grid-area: sketch-candidates;
 }
 
 .side-column .llm-card h2 {
@@ -281,9 +291,10 @@ h1 {
 
 .candidate-dock {
   position: static;
-  max-width: 1600px;
-  margin: 0 auto 0.7rem;
+  min-width: 0;
+  margin: 0;
   padding: 0.6rem;
+  align-self: start;
 }
 
 .candidate-dock > section {
@@ -309,6 +320,21 @@ h1 {
   border-radius: 0.55rem;
   padding: 0.55rem 0.65rem;
   background: #fff;
+}
+
+.llm-candidate-dock article {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'title'
+    'description'
+    'warning'
+    'apply';
+  min-width: 0;
+  padding-inline: 0.45rem;
+}
+
+.llm-candidate-dock .candidate-kind {
+  display: none;
 }
 
 .candidate-dock article p,
@@ -338,13 +364,19 @@ h1 {
   -webkit-line-clamp: 2;
 }
 
-.candidate-warning {
+.candidate-warnings {
   grid-area: warning;
-  overflow: hidden;
+  display: grid;
+  min-width: 0;
+  gap: 0.15rem;
+}
+
+.candidate-warning {
+  overflow-wrap: anywhere;
   color: #8a2e00;
   font-size: 0.75rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.35;
+  white-space: normal;
 }
 
 .candidate-dock article > button {
@@ -356,6 +388,11 @@ h1 {
   flex: 0 0 auto;
   align-self: stretch;
   white-space: nowrap;
+}
+
+.candidate-dock.llm-candidate-dock > section > button {
+  flex-basis: 5.25rem;
+  white-space: normal;
 }
 
 .candidate-dock article:focus,
@@ -435,7 +472,9 @@ h1 {
         25rem,
         1.12fr
       );
-    grid-template-areas: 'preview editor sketch';
+    grid-template-areas:
+      'preview editor sketch'
+      'preview llm-candidates sketch-candidates';
   }
 }
 
@@ -448,7 +487,9 @@ h1 {
     grid-template-columns: minmax(11rem, 0.42fr) minmax(0, 1fr);
     grid-template-areas:
       'preview editor'
-      'sketch sketch';
+      'llm-candidates llm-candidates'
+      'sketch sketch'
+      'sketch-candidates sketch-candidates';
   }
 
   .candidate-dock article {
@@ -462,7 +503,9 @@ h1 {
     grid-template-areas:
       'preview'
       'editor'
-      'sketch';
+      'llm-candidates'
+      'sketch'
+      'sketch-candidates';
   }
 }
 

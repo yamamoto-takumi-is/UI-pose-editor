@@ -12,6 +12,7 @@ import {
   CandidateTray,
   FinishFlow,
   FinishedPreview,
+  PendingCandidateDialog,
   ResetDialog,
   SavedPoseGallery,
   SessionSummaryDialog,
@@ -299,6 +300,9 @@ export function App() {
   const [constraintFeedback, setConstraintFeedback] =
     useState<ConstraintFeedback>({ active: false, violations: [] });
   const [candidates, setCandidates] = useState<readonly PoseCandidate[]>([]);
+  const [candidateConflictMessage, setCandidateConflictMessage] = useState<
+    string | null
+  >(null);
   const [previousIntent, setPreviousIntent] = useState<string>();
   const [pendingIntent, setPendingIntent] = useState<string>();
   const [savedPoses, setSavedPoses] = useState<readonly SavedPose[]>(() =>
@@ -368,6 +372,22 @@ export function App() {
       setPreviousIntent(pendingIntent);
     }
     setCandidates([]);
+  };
+
+  const allowLLMGeneration = () => {
+    if (candidates[0]?.source !== 'sketch') return true;
+    setCandidateConflictMessage(
+      'スケッチを適用するか否かが未選択です。先にスケッチ候補を適用するか、閉じてください。',
+    );
+    return false;
+  };
+
+  const allowSketchRecognition = () => {
+    if (candidates[0]?.source !== 'llm') return true;
+    setCandidateConflictMessage(
+      'LLMの自然言語候補を適用するか否かが未選択です。先に候補を適用するか、閉じてください。',
+    );
+    return false;
   };
 
   const updateSavedPoses = (next: readonly SavedPose[]) => {
@@ -475,20 +495,6 @@ export function App() {
         </div>
       </header>
 
-      {candidates.length > 0 ? (
-        <div className="candidate-dock">
-          <CandidateTray
-            candidates={candidates}
-            onPreview={previewCandidate}
-            onApply={applyCandidate}
-            onDismiss={() => {
-              setCandidates([]);
-              recorder.record('candidateDismissed');
-            }}
-          />
-        </div>
-      ) : null}
-
       <div className="workspace">
         <section
           className="editor-card"
@@ -594,6 +600,7 @@ export function App() {
               currentPose={history.present}
               client={companionClient}
               previousAcceptedIntent={previousIntent}
+              onBeforeGenerate={allowLLMGeneration}
               onCandidates={(next, intent) => {
                 setCandidates(next);
                 setPendingIntent(intent);
@@ -619,6 +626,7 @@ export function App() {
           <SketchPanel
             basePose={history.present}
             showCandidateSummary={false}
+            onBeforeRecognize={allowSketchRecognition}
             onPreviewCandidate={(candidate) =>
               previewCandidate(
                 candidate?.pose ?? null,
@@ -634,6 +642,26 @@ export function App() {
             }}
           />
         </section>
+
+        {candidates.length > 0 ? (
+          <div
+            className={`candidate-dock ${
+              candidates[0]?.source === 'sketch'
+                ? 'sketch-candidate-dock'
+                : 'llm-candidate-dock'
+            }`}
+          >
+            <CandidateTray
+              candidates={candidates}
+              onPreview={previewCandidate}
+              onApply={applyCandidate}
+              onDismiss={() => {
+                setCandidates([]);
+                recorder.record('candidateDismissed');
+              }}
+            />
+          </div>
+        ) : null}
       </div>
 
       {consentStatus === 'pending' ? (
@@ -670,6 +698,11 @@ export function App() {
         recorder={recorder}
         consentStatus={consentStatus}
         onClose={() => setSummaryOpen(false)}
+      />
+      <PendingCandidateDialog
+        open={candidateConflictMessage !== null}
+        message={candidateConflictMessage ?? ''}
+        onClose={() => setCandidateConflictMessage(null)}
       />
       <FinishFlow
         open={finishOpen}

@@ -169,3 +169,9 @@ public/
 - 自然言語候補3件はworkspaceより前のdocument flowへ横1列で置き、editor・preview・sketchと重ならない。
 - 各cardは候補種別、短い名称、最大2行の説明、警告、適用ボタンをcompactに表示する。
 - 1024px以下でも横一列を維持し、必要な場合だけ候補領域内を横スクロールする。
+
+# 第7版 候補スロットと同意案内
+
+- LLM候補を中央editor直下、スケッチ候補を右sketch直下のgrid slotへ分離する。
+- 候補入力元の競合時は背景を暗くしたmodal dialogを表示し、候補選択前の上書きを防ぐ。
+- 記録同意`pending`は画面最下部の同意ボタンへ誘導し、`declined`とは文言を分ける。

@@ -156,6 +156,27 @@ describe('SketchPanel', () => {
     expect(onApply).toHaveBeenCalledWith(candidate);
   });
 
+  it('does not recognize while another candidate source is unresolved', () => {
+    const guardedRecognizer: SketchRecognizer = {
+      recognize: vi.fn(),
+    };
+    const onBeforeRecognize = vi.fn(() => false);
+    render(
+      <SketchPanel
+        basePose={basePose}
+        recognizer={guardedRecognizer}
+        onBeforeRecognize={onBeforeRecognize}
+        onApplyCandidate={() => undefined}
+      />,
+    );
+
+    drawStroke(screen.getByRole('img', { name: '全身スケッチ入力' }));
+    fireEvent.click(screen.getByRole('button', { name: '認識する' }));
+
+    expect(onBeforeRecognize).toHaveBeenCalledTimes(1);
+    expect(guardedRecognizer.recognize).not.toHaveBeenCalled();
+  });
+
   it('captures points with the SVG meet transform on a wide canvas', () => {
     expect(
       mapClientPointToViewBox(

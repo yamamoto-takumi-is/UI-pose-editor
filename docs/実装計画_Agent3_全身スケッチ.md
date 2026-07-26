@@ -130,3 +130,9 @@ tests/sketch/
 - endpoint-only IKで認識済み肘・膝を捨てず、付け根→中間関節、中間関節→手足先の2方向を姿勢角へ直接変換する。
 - モデルの固定骨長へ方向を投影し、人物左右と胴体local座標を維持する。
 - 認識方向とFK後segment方向の一致、固定長、可動域clampをunit testで検査する。
+
+# 第7版 スケッチ候補欄
+
+- 認識候補は右sketch欄の直下へ表示し、sketch canvasや認識overlayを覆わない。
+- 複数警告は縦方向の専用containerへ配置し、改行時も重ならない。
+- 未選択LLM候補がある場合はrecognizerを呼ばず、先にLLM候補を適用または閉じるよう親画面へ通知する。

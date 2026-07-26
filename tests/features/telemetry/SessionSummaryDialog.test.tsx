@@ -1,9 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { SessionSummaryDialog, TelemetryRecorder } from '../../../src/features';
 
-test.each(['pending', 'declined'] as const)(
+test.each([
+  ['pending', '画面最下部の確認ボタンで同意してください'],
+  ['declined', '同意していないので、記録を見ることはできません'],
+] as const)(
   'does not expose records when consent is %s',
-  (consentStatus) => {
+  (consentStatus, expectedMessage) => {
     const close = vi.fn();
     const recorder = new TelemetryRecorder({
       consented: true,
@@ -20,9 +23,7 @@ test.each(['pending', 'declined'] as const)(
       />,
     );
 
-    expect(
-      screen.getByText('同意していないので、記録を見ることはできません'),
-    ).toBeInTheDocument();
+    expect(screen.getByText(expectedMessage)).toBeInTheDocument();
     expect(screen.queryByText('1件')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '閉じる' }));
     expect(close).toHaveBeenCalledTimes(1);
@@ -47,6 +48,6 @@ test('shows the summary after consent', () => {
 
   expect(screen.getByText('1件')).toBeInTheDocument();
   expect(
-    screen.queryByText('同意していないので、記録を見ることはできません'),
+    screen.queryByText('画面最下部の確認ボタンで同意してください'),
   ).not.toBeInTheDocument();
 });

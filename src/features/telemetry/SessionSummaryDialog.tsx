@@ -27,7 +27,11 @@ export function SessionSummaryDialog({
         aria-labelledby="session-summary-title"
       >
         <h2 id="session-summary-title">操作記録</h2>
-        <p>同意していないので、記録を見ることはできません</p>
+        <p>
+          {consentStatus === 'pending'
+            ? '画面最下部の確認ボタンで同意してください'
+            : '同意していないので、記録を見ることはできません'}
+        </p>
         <button type="button" onClick={onClose}>
           閉じる
         </button>

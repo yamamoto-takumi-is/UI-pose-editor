@@ -44,7 +44,7 @@ describe('integrated app flows', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '記録を見る' }));
     expect(
-      screen.getByText('同意していないので、記録を見ることはできません'),
+      screen.getByText('画面最下部の確認ボタンで同意してください'),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '閉じる' }));
 

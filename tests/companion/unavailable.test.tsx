@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { CompanionClient } from '../../src/contracts';
 import { LLMPanel } from '../../src/llm';
 import { standingPoseFixture } from '../fixtures/standingPose';
@@ -32,5 +32,37 @@ describe('LLMPanel without Companion', () => {
     expect(
       screen.getByText(/生成に時間がかかったり意図と異なったり/),
     ).toBeInTheDocument();
+  });
+
+  it('does not call Companion when another candidate source is unresolved', async () => {
+    const generateCandidates = vi.fn();
+    const onBeforeGenerate = vi.fn(() => false);
+    const client: CompanionClient = {
+      health: async () => ({
+        connected: true,
+        codexAvailable: true,
+        message: 'Codex Companion接続済み',
+      }),
+      generateCandidates,
+    };
+
+    render(
+      <LLMPanel
+        currentPose={standingPoseFixture}
+        client={client}
+        onBeforeGenerate={onBeforeGenerate}
+        onCandidates={vi.fn()}
+      />,
+    );
+
+    const button = await screen.findByRole('button', { name: '候補を生成' });
+    fireEvent.change(screen.getByRole('textbox'), {
+      target: { value: '走るポーズ' },
+    });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+
+    expect(onBeforeGenerate).toHaveBeenCalledTimes(1);
+    expect(generateCandidates).not.toHaveBeenCalled();
   });
 });
