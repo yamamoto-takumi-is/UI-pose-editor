@@ -44,4 +44,52 @@ describe('integrated app flows', () => {
     fireEvent.click(screen.getByRole('button', { name: '履歴に保存' }));
     expect(screen.getByText('姿勢 1')).toBeInTheDocument();
   });
+
+  it('renders four textured arm surfaces on the pale preview background', async () => {
+    const { container } = render(<App />);
+    await screen.findByText('Codex Companion未接続');
+
+    const preview = container.querySelector('[data-export-pose="primary"]');
+    const arms = preview?.querySelectorAll('[data-preview-arm]');
+    expect(arms).toHaveLength(4);
+    arms?.forEach((arm) => {
+      expect(arm.tagName.toLowerCase()).toBe('path');
+      expect(arm).toHaveAttribute('fill', 'url(#paper-pattern)');
+    });
+    expect(preview?.querySelector('[data-preview-background]')).toHaveAttribute(
+      'fill',
+      '#eef1ed',
+    );
+  });
+
+  it('keeps the selected texture and arm surfaces in saved thumbnails', async () => {
+    const { container } = render(<App />);
+    await screen.findByText('Codex Companion未接続');
+
+    fireEvent.click(screen.getByRole('radio', { name: 'ストライプ' }));
+    const previewArms = container.querySelectorAll(
+      '[data-export-pose="primary"] [data-preview-arm]',
+    );
+    previewArms.forEach((arm) =>
+      expect(arm).toHaveAttribute('fill', 'url(#stripes-pattern)'),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: '履歴に保存' }));
+    const thumbnail = screen.getByRole('listitem').querySelector('img');
+    expect(thumbnail).not.toBeNull();
+    const savedMarkup = decodeURIComponent(
+      thumbnail?.getAttribute('src')?.split(',')[1] ?? '',
+    );
+    const savedSvg = new DOMParser().parseFromString(
+      savedMarkup,
+      'image/svg+xml',
+    );
+    expect(savedSvg.querySelectorAll('[data-preview-arm]')).toHaveLength(4);
+    savedSvg.querySelectorAll('[data-preview-arm]').forEach((arm) => {
+      expect(arm.getAttribute('fill')).toBe('url(#stripes-pattern)');
+    });
+    expect(
+      savedSvg.querySelector('[data-preview-background]')?.getAttribute('fill'),
+    ).toBe('#eef1ed');
+  });
 });

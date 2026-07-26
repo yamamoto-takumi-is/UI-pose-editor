@@ -112,3 +112,18 @@ tests/core/
 - テスト結果
 - 制約やIKの既知の限界
 - 共通契約変更が必要と思われる点。ただし自分では変更しない。
+# 第2版 Agent 1 限定作業
+
+- 所有パス: `src/core/**`, `tests/core/**`
+- 公開契約は変更しない。`PoseState`、`PoseCommand`、座標系、制約値の既存契約を使う。
+- 初期姿勢を、両腕を自然に広げ、関節・胴体が重ならない姿勢へ更新する。
+- スケッチ・LLM・リセットが参照する姿勢テンプレートにも同じ自然さを反映する。
+- FK、IK、制約、テンプレートの既存テストを維持し、初期姿勢の左右対称性、有限値、制約内であることを追加検査する。
+- `src/app/`、`src/editor/`、共有契約、ルート設定、lockfile は編集しない。
+# 第3版 Agent 1 限定作業
+
+- 所有パス: `src/core/**`, `tests/core/**`
+- shoulder anchorを胴体上2隅から小さく下げる。左右対称、固定腕長、既存PoseState/FK/IK契約を維持する。
+- 完成previewやsketch側へ独自座標を追加せず、`computeJointPositions`の結果を唯一の座標源とする。
+- anchor位置、左右対称性、上腕・前腕固定長、既存template有効性を検査する。
+- 他Agent領域、共有契約、root設定、lockfileを編集しない。

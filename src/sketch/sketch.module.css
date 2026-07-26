@@ -35,7 +35,8 @@
 .canvas {
   display: block;
   width: 100%;
-  min-height: 320px;
+  height: 240px;
+  min-height: 240px;
   touch-action: none;
   cursor: crosshair;
 }
@@ -172,4 +173,11 @@
 
 .resultWarnings p {
   margin: 0.25rem 0;
+}
+
+@media (max-width: 720px) {
+  .canvas {
+    height: auto;
+    min-height: 320px;
+  }
 }

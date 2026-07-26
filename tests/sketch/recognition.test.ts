@@ -1,8 +1,11 @@
 import { DeterministicSketchRecognizer } from '../../src/sketch';
-import { validatePose } from '../../src/core';
+import { computeJointPositions, validatePose } from '../../src/core';
+import type { SketchOverlayItem } from '../../src/contracts';
 import { basePose } from './fixtures/basePose';
 import {
   continuousStroke,
+  asymmetricFullBodyStrokes,
+  detachedArmStrokes,
   fullBodyStrokes,
   headlessStrokes,
   missingArmStrokes,
@@ -33,6 +36,9 @@ describe('deterministic full-body recognition', () => {
         '人物の左脚',
         '人物の右脚',
       ]),
+    );
+    expect(result.warnings).not.toContain(
+      '胴体に届かない線を最寄りの肩または股へ補正しました',
     );
   });
 
@@ -86,5 +92,100 @@ describe('deterministic full-body recognition', () => {
 
     expect(result.warnings).toContain('短すぎる線をノイズとして無視しました');
     expect(result.candidates.length).toBeLessThanOrEqual(3);
+  });
+
+  it('keeps input overlay and applied candidate sides aligned', () => {
+    const result = recognizer.recognize(asymmetricFullBodyStrokes, basePose);
+    const candidate = result.candidates[0]!;
+    const positions = computeJointPositions(candidate.pose).points;
+    const overlayTargets = Object.fromEntries(
+      result.overlay
+        .filter((item) => item.kind === 'target')
+        .map((item) => [item.id, item.point]),
+    );
+    const headCenter = result.overlay.find(
+      (item): item is Extract<SketchOverlayItem, { kind: 'point' }> =>
+        item.id === 'head-center' && item.kind === 'point',
+    );
+    const torsoPath = result.overlay.find(
+      (item): item is Extract<SketchOverlayItem, { kind: 'path' }> =>
+        item.id === 'recognized-torso' && item.kind === 'path',
+    );
+
+    expect(headCenter && headCenter.point.x).toBe(162);
+    expect(torsoPath && torsoPath.points[0]).toEqual({ x: 148, y: 102 });
+    expect(overlayTargets['rightArm-target']).toEqual({ x: 58, y: 42 });
+    expect(overlayTargets['leftArm-target']).toEqual({ x: 302, y: 194 });
+    expect(overlayTargets['rightLeg-target']).toEqual({ x: 70, y: 322 });
+    expect(overlayTargets['leftLeg-target']).toEqual({ x: 276, y: 388 });
+
+    expect(positions.rightHand.x).toBeLessThan(candidate.pose.torso.x);
+    expect(positions.headCenter.x).toBeLessThan(candidate.pose.torso.x);
+    expect(positions.rightHand.y).toBeLessThan(positions.rightShoulder.y);
+    expect(positions.leftHand.x).toBeGreaterThan(candidate.pose.torso.x);
+    expect(positions.leftHand.y).toBeGreaterThan(positions.leftShoulder.y);
+    expect(positions.rightFoot.x).toBeLessThan(candidate.pose.torso.x);
+    expect(positions.leftFoot.x).toBeGreaterThan(candidate.pose.torso.x);
+  });
+
+  it('exposes neck, shoulder and hip anchors and follows every proximal direction', () => {
+    const result = recognizer.recognize(asymmetricFullBodyStrokes, basePose);
+    const points = computeJointPositions(result.candidates[0]!.pose).points;
+    const anchors = Object.fromEntries(
+      result.overlay
+        .filter(
+          (item): item is Extract<SketchOverlayItem, { kind: 'point' }> =>
+            item.kind === 'point' && item.id.endsWith('-anchor'),
+        )
+        .map((item) => [item.id, item.point]),
+    );
+
+    expect(Object.keys(anchors)).toEqual(
+      expect.arrayContaining([
+        'neck-anchor',
+        'leftArm-anchor',
+        'rightArm-anchor',
+        'leftLeg-anchor',
+        'rightLeg-anchor',
+      ]),
+    );
+    expect(anchors['neck-anchor']).toEqual(
+      expect.objectContaining({ x: expect.closeTo(180, 0) }),
+    );
+    expect(anchors['leftArm-anchor']!.x).toBeGreaterThan(
+      anchors['rightArm-anchor']!.x,
+    );
+    expect(anchors['leftLeg-anchor']!.x).toBeGreaterThan(
+      anchors['rightLeg-anchor']!.x,
+    );
+
+    expect(points.rightElbow.x).toBeLessThan(points.rightShoulder.x);
+    expect(points.rightElbow.y).toBeLessThan(points.rightShoulder.y);
+    expect(points.leftElbow.x).toBeGreaterThan(points.leftShoulder.x);
+    expect(points.leftElbow.y).toBeGreaterThan(points.leftShoulder.y);
+    expect(points.rightKnee.x).toBeLessThan(points.rightHip.x);
+    expect(points.rightKnee.y).toBeGreaterThan(points.rightHip.y);
+    expect(points.leftKnee.x).toBeGreaterThan(points.leftHip.x);
+    expect(points.leftKnee.y).toBeGreaterThan(points.leftHip.y);
+  });
+
+  it('shows a snapped attachment when a limb does not reach the torso', () => {
+    const result = recognizer.recognize(detachedArmStrokes, basePose);
+    const arm = result.overlay.find(
+      (item): item is Extract<SketchOverlayItem, { kind: 'path' }> =>
+        item.kind === 'path' && item.id === 'recognized-rightArm',
+    );
+    const shoulder = result.overlay.find(
+      (item): item is Extract<SketchOverlayItem, { kind: 'point' }> =>
+        item.kind === 'point' && item.id === 'rightArm-anchor',
+    );
+
+    expect(arm).toBeDefined();
+    expect(shoulder).toBeDefined();
+    expect(arm!.points[0]).toEqual(shoulder!.point);
+    expect(arm!.points[1]).toEqual({ x: 118, y: 102 });
+    expect(result.warnings).toContain(
+      '胴体に届かない線を最寄りの肩または股へ補正しました',
+    );
   });
 });

@@ -132,3 +132,20 @@ public/
 ## 13. 完了報告
 
 変更ファイル、localStorageキー、ログ項目、素材ライセンス、テスト結果、既知の制限を記載する。
+# 第2版 Agent 4 限定作業
+
+- 所有パス: `src/features/**`, `tests/features/**`, `public/textures/**`
+- チュートリアルを実画面の対象領域へ重なるスポットライト方式へ変更する。段階は直接編集、スケッチ、LLM、保存・出力とし、全段階でスキップ可能にする。
+- 模擬カーソルや別画面の再現は使わず、現在の作業状態を変更しない。Escape、フォーカス制御、reduced motionを維持する。
+- `data-tutorial-target` でAgent 6の配置領域を参照し、対象不在時もダイアログが操作可能な位置に退避する。
+- 紙、ストライプ、ドットの各テクスチャを、陰影、密度、輪郭との調和を含む完成品らしい表現へ更新する。
+- チュートリアルの段階、スキップ、対象指定、テクスチャ選択のテストを実行する。
+- `src/app/`、`src/editor/`、共有契約、ルート設定、lockfile は編集しない。
+# 第3版 Agent 4 限定作業
+
+- 今回に限り所有パスを `src/app/App.tsx`, `tests/app/**` の完成preview生成部分へ限定する。
+- 完成previewの腕を太い面として描画し、胴体と同じtexture fillを適用する。細い棒線へ戻さない。
+- preview背景を低彩度の淡色へ更新し、紙・stripe・dotの可読性を維持する。
+- 保存サムネイル用SVGと画面preview、画像exportで表現が一致するようにする。
+- DOM/SVG testで腕の面、pattern fill、背景色、4腕segmentを検査する。
+- `src/features/**`、editor/core/sketch、共有契約、root設定、lockfileを編集しない。

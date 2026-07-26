@@ -4,6 +4,8 @@ export interface NormalizedSketch {
   strokes: readonly Stroke[];
   width: number;
   height: number;
+  toNormalized(point: Point): Point;
+  toInput(point: Point): Point;
 }
 
 export function normalizeStrokes(
@@ -20,7 +22,16 @@ export function normalizeStrokes(
     }))
     .filter((stroke) => stroke.points.length > 0);
   const points = finite.flatMap((stroke) => stroke.points);
-  if (points.length === 0) return { strokes: [], width, height };
+  if (points.length === 0) {
+    const identity = (point: Point): Point => ({ ...point });
+    return {
+      strokes: [],
+      width,
+      height,
+      toNormalized: identity,
+      toInput: identity,
+    };
+  }
 
   const minX = Math.min(...points.map((point) => point.x));
   const maxX = Math.max(...points.map((point) => point.x));
@@ -35,17 +46,23 @@ export function normalizeStrokes(
   );
   const offsetX = (width - sourceWidth * scale) / 2;
   const offsetY = (height - sourceHeight * scale) / 2;
-  const normalize = (point: Point): Point => ({
+  const toNormalized = (point: Point): Point => ({
     x: offsetX + (point.x - minX) * scale,
     y: offsetY + (point.y - minY) * scale,
+  });
+  const toInput = (point: Point): Point => ({
+    x: minX + (point.x - offsetX) / scale,
+    y: minY + (point.y - offsetY) / scale,
   });
 
   return {
     width,
     height,
+    toNormalized,
+    toInput,
     strokes: finite.map((stroke) => ({
       ...stroke,
-      points: stroke.points.map(normalize),
+      points: stroke.points.map(toNormalized),
     })),
   };
 }

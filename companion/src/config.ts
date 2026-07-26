@@ -34,6 +34,6 @@ export function loadConfig(
     allowedOrigins: new Set([ownOrigin, developmentOrigin]),
     frontendDist: resolve(workspaceRoot, 'dist'),
     workspaceRoot,
-    requestTimeoutMs: 60_000,
+    requestTimeoutMs: 120_000,
   };
 }

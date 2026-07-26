@@ -272,3 +272,41 @@ Agent 6が `src/app/` で次を接続する。
 - ユーザーが次に行うこと5〜8項目
 
 早期停止の場合は、失敗の証拠、試した最大2回の修正、現在の安全な状態、再開に必要な最小操作だけを示す。未完了を完了と表現しない。
+# 第2版 Agent 6 統合計画
+
+## 所有範囲
+
+- `src/app/**`, `src/styles/**`, `tests/app/**`, `tests/e2e/**`
+- `scripts/run-local.ps1`, `scripts/run-local.cmd`
+- `README.md`, `report/**`, `docs/**`
+- 共有契約とルート設定は、統合に不可欠で影響を説明できる場合だけ変更する。
+
+## 統合順序
+
+1. 共通認識とAgent 1〜5の第2版計画を確定する。
+2. 所有パスが重ならない5担当を同時実行枠の範囲で起動する。
+3. Agent 6は、完成プレビューを最左の小列、直接編集を中央、スケッチを右上、LLMを右下に置く1024px基準の密なレイアウトへ更新する。
+4. ローカル提出用スクリプトを作成する。LLMなしでビルド済み画面をlocalhostに配信し、URLを明示する。
+5. 各担当の差分とテストを個別に確認してから統合テストを行う。
+6. lint、typecheck、unit test、frontend build、Companion build、Playwright E2Eを実行する。
+7. 1024pxと通常幅のスクリーンショットまたは同等のブラウザ確認を行い、課題適合性を再監査する。
+8. 不足は元の担当へ限定再委任し、同じ原因の修正が2回失敗したら停止する。
+9. reportのREADME、実装説明、LLM指示内容、レポートドラフト、試行錯誤ログへ第1版との差分を反映する。
+
+## 受入条件
+
+- localhost版はCodex/Companionなしで主要編集、スケッチ、保存、画像出力が使える。
+- ngrok版は許可メールを1件以上指定しなければ起動せず、HTTPS URLとCompanionが同一originで動く。
+- 1024px幅で主要な編集、スケッチ、LLM領域へ縦方向の過剰な往復なしに到達できる。
+- 初期姿勢、太い腕、胴体回転、スケッチ整合、ガイド、スポットライト、テクスチャの改善が自動テストまたはブラウザ確認で証明される。
+- 実ngrok OAuth、外部参加者、実Codex応答時間は、認証・参加者が利用できない限り未検証と明記する。
+# 第3版 Agent 6 統合追補
+
+1. 第3版の共通仕様とAgent 1〜4の所有範囲を確定してから並列委任する。
+2. Agent 2の再現テストで、同一部位2回目のdrag不能の根本原因を確認する。
+3. Agent 1のshoulder anchor変更を統合後、editor、preview、sketchが同じFK座標を使うことを監査する。
+4. Agent 3の首・肩・股overlayと候補適用をfixtureおよびブラウザで確認する。
+5. Agent 4のpreview腕textureと背景をDOM検査・スクリーンショットで確認する。
+6. Agent 6はPlaywrightへ同一handle連続dragと第3版表示のE2Eを追加する。
+7. lint、format、typecheck、unit、frontend/Companion build、Playwrightを全実行する。
+8. `info/課題情報.txt`適合性、レポートドラフト、実装説明、試行錯誤ログへ第3版差分を追記する。

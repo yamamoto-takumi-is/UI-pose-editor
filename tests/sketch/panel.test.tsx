@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 import type { SketchRecognizer } from '../../src/contracts';
 import { SketchPanel } from '../../src/sketch';
+import { RecognitionOverlay } from '../../src/sketch/RecognitionOverlay';
+import { mapClientPointToViewBox } from '../../src/sketch/useStrokeCapture';
 import { basePose } from './fixtures/basePose';
 
 const candidate = {
@@ -43,6 +45,40 @@ function drawStroke(canvas: HTMLElement, offset = 0) {
 }
 
 describe('SketchPanel', () => {
+  it('exposes stable recognition overlay identifiers for browser checks', () => {
+    const { container } = render(
+      <svg>
+        <RecognitionOverlay
+          items={[
+            {
+              kind: 'point',
+              id: 'neck-anchor',
+              label: '首',
+              point: { x: 180, y: 100 },
+            },
+          ]}
+        />
+      </svg>,
+    );
+
+    expect(
+      container.querySelector('[data-overlay-id="neck-anchor"]'),
+    ).toBeInTheDocument();
+  });
+
+  it('shows one component-based full-body guide', () => {
+    const { container } = render(
+      <SketchPanel basePose={basePose} onApplyCandidate={() => undefined} />,
+    );
+    const canvas = screen.getByRole('img', { name: '全身スケッチ入力' });
+    const guide = canvas.querySelector('g[aria-hidden="true"]')!;
+
+    expect(guide.querySelectorAll('polygon')).toHaveLength(1);
+    expect(guide.querySelectorAll('polyline')).toHaveLength(4);
+    expect(guide.querySelectorAll('circle')).toHaveLength(5);
+    expect(container.querySelector('rect')).not.toBeInTheDocument();
+  });
+
   it('hides initial instructions after input and supports undo and clear', () => {
     render(
       <SketchPanel basePose={basePose} onApplyCandidate={() => undefined} />,
@@ -83,5 +119,22 @@ describe('SketchPanel', () => {
     expect(screen.getByText(/信頼度 50%/)).toHaveTextContent('認識が不確か');
     fireEvent.click(screen.getByRole('button', { name: 'この候補を適用' }));
     expect(onApply).toHaveBeenCalledWith(candidate);
+  });
+
+  it('captures points with the SVG meet transform on a wide canvas', () => {
+    expect(
+      mapClientPointToViewBox(
+        { x: 180, y: 0 },
+        { left: 0, top: 0, width: 720, height: 420 },
+        { x: 0, y: 0, width: 360, height: 420 },
+      ),
+    ).toEqual({ x: 0, y: 0 });
+    expect(
+      mapClientPointToViewBox(
+        { x: 540, y: 420 },
+        { left: 0, top: 0, width: 720, height: 420 },
+        { x: 0, y: 0, width: 360, height: 420 },
+      ),
+    ).toEqual({ x: 360, y: 420 });
   });
 });

@@ -165,11 +165,20 @@ export function createCompanionServer(dependencies: ServerDependencies = {}) {
         request.method === 'POST' &&
         requestUrl.pathname === '/api/pose-candidates'
       ) {
+        const controller = new AbortController();
+        const cancel = () => controller.abort();
+        request.once('aborted', cancel);
+        response.once('close', () => {
+          if (!response.writableEnded) cancel();
+        });
         const generationRequest = parseGenerationRequest(
           await readJson(request),
         );
         console.info(`[${generationRequest.requestId}] generation started`);
-        const result = await generator.generate(generationRequest);
+        const result = await generator.generate(
+          generationRequest,
+          controller.signal,
+        );
         console.info(`[${generationRequest.requestId}] generation completed`);
         json(response, 200, result, origin);
         return;

@@ -1,13 +1,21 @@
 import type { LimbId, Point, Stroke } from '../contracts';
 import { pathLength } from './simplify';
-import type { TorsoDetection } from './detectTorso';
+import {
+  inferTorsoAnchors,
+  type TorsoAnchors,
+  type TorsoDetection,
+} from './detectTorso';
 
 export interface LimbDetection {
   limb: LimbId;
   stroke: Stroke;
   points: readonly Point[];
+  anchor: Point;
+  attachment: Point;
   joint: Point;
   target: Point;
+  snapped: boolean;
+  anchorDistance: number;
   confidence: number;
 }
 
@@ -72,17 +80,11 @@ export function classifyLimbs(
   strokes: readonly Stroke[],
   torso: TorsoDetection,
   excludedIds: ReadonlySet<string>,
+  torsoAnchors: TorsoAnchors = inferTorsoAnchors(torso),
 ): LimbClassification {
   const shoulderY = torso.top.y;
   const hipY = torso.bottom.y;
-  const halfWidth = Math.max(10, torso.width / 2);
-  const anchors: Record<LimbId, Point> = {
-    // Anatomical left appears on the viewer's right.
-    leftArm: { x: torso.center.x + halfWidth, y: shoulderY },
-    rightArm: { x: torso.center.x - halfWidth, y: shoulderY },
-    leftLeg: { x: torso.center.x + halfWidth * 0.55, y: hipY },
-    rightLeg: { x: torso.center.x - halfWidth * 0.55, y: hipY },
-  };
+  const anchors = torsoAnchors.limbs;
   const available = strokes.filter(
     (stroke) => !excludedIds.has(stroke.id) && pathLength(stroke.points) >= 16,
   );
@@ -114,7 +116,7 @@ export function classifyLimbs(
               0.55 +
             sideFit * 0.25 +
             verticalFit * 0.2;
-      return { stroke, limb, oriented, target, score };
+      return { stroke, limb, oriented, target, anchorDistance, score };
     }),
   );
 
@@ -136,8 +138,14 @@ export function classifyLimbs(
       limb,
       stroke: selected.stroke,
       points: selected.oriented,
+      anchor: { ...anchors[limb] },
+      attachment: selected.oriented[0]!,
       joint: bendPoint(selected.oriented),
       target: selected.target,
+      snapped:
+        selected.anchorDistance >
+        Math.max(14, Math.min(torso.width, torso.height) * 0.15),
+      anchorDistance: selected.anchorDistance,
       confidence: selected.score,
     };
   }

@@ -1,6 +1,7 @@
 import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
 import type { CompanionConfig } from '../../companion/src/config';
+import { loadConfig } from '../../companion/src/config';
 import { createCompanionServer } from '../../companion/src/server';
 import type { CodexRunner } from '../../companion/src/codex/runner';
 
@@ -34,6 +35,10 @@ async function withServer(
 }
 
 describe('Companion HTTP contract', () => {
+  it('uses the same 120 second production budget as the browser', () => {
+    expect(loadConfig({}, process.cwd()).requestTimeoutMs).toBe(120_000);
+  });
+
   it('reports connected server and unavailable Codex without failing', async () => {
     await withServer(async (url) => {
       const response = await fetch(`${url}/health`);

@@ -7,6 +7,21 @@ import {
 } from '../../src/core';
 
 describe('computeJointPositions', () => {
+  it('places symmetric shoulder anchors slightly below the torso top corners', () => {
+    const { points } = computeJointPositions(createStandingPose());
+
+    expect(points.leftShoulder.x).toBeCloseTo(points.torsoTopRight.x);
+    expect(points.rightShoulder.x).toBeCloseTo(points.torsoTopLeft.x);
+    expect(points.leftShoulder.y).toBeGreaterThan(points.torsoTopRight.y);
+    expect(points.rightShoulder.y).toBeGreaterThan(points.torsoTopLeft.y);
+    expect(points.leftShoulder.y).toBeLessThan(points.torsoCenter.y);
+    expect(points.rightShoulder.y).toBeLessThan(points.torsoCenter.y);
+    expect(points.leftShoulder.y).toBeCloseTo(points.rightShoulder.y);
+    expect(points.leftShoulder.x - points.torsoCenter.x).toBeCloseTo(
+      points.torsoCenter.x - points.rightShoulder.x,
+    );
+  });
+
   it('creates a symmetric standing pose and preserves fixed limb lengths', () => {
     const result = computeJointPositions(createStandingPose());
     const { points } = result;
@@ -15,10 +30,18 @@ describe('computeJointPositions', () => {
       400 - points.rightShoulder.x,
     );
     expect(points.leftHand.x - 400).toBeCloseTo(400 - points.rightHand.x);
+    expect(points.leftElbow.y).toBeCloseTo(points.rightElbow.y);
+    expect(points.leftHand.y).toBeCloseTo(points.rightHand.y);
     expect(distance(points.leftShoulder, points.leftElbow)).toBeCloseTo(
       DEFAULT_DIMENSIONS.upperArm,
     );
     expect(distance(points.leftElbow, points.leftHand)).toBeCloseTo(
+      DEFAULT_DIMENSIONS.forearm,
+    );
+    expect(distance(points.rightShoulder, points.rightElbow)).toBeCloseTo(
+      DEFAULT_DIMENSIONS.upperArm,
+    );
+    expect(distance(points.rightElbow, points.rightHand)).toBeCloseTo(
       DEFAULT_DIMENSIONS.forearm,
     );
     expect(distance(points.leftHip, points.leftKnee)).toBeCloseTo(
@@ -27,6 +50,39 @@ describe('computeJointPositions', () => {
     expect(distance(points.leftKnee, points.leftFoot)).toBeCloseTo(
       DEFAULT_DIMENSIONS.shin,
     );
+  });
+
+  it('opens both arms away from the torso without overlapping its joints', () => {
+    const { points } = computeJointPositions(createStandingPose());
+    const torsoRight = points.torsoTopRight.x;
+    const torsoLeft = points.torsoTopLeft.x;
+
+    expect(points.leftElbow.x).toBeGreaterThan(torsoRight);
+    expect(points.leftHand.x).toBeGreaterThan(points.leftElbow.x);
+    expect(points.rightElbow.x).toBeLessThan(torsoLeft);
+    expect(points.rightHand.x).toBeLessThan(points.rightElbow.x);
+
+    const articulatedPoints = [
+      points.leftShoulder,
+      points.leftElbow,
+      points.leftHand,
+      points.rightShoulder,
+      points.rightElbow,
+      points.rightHand,
+      points.leftHip,
+      points.leftKnee,
+      points.leftFoot,
+      points.rightHip,
+      points.rightKnee,
+      points.rightFoot,
+    ];
+    for (let left = 0; left < articulatedPoints.length; left += 1) {
+      for (let right = left + 1; right < articulatedPoints.length; right += 1) {
+        expect(
+          distance(articulatedPoints[left], articulatedPoints[right]),
+        ).toBeGreaterThan(1);
+      }
+    }
   });
 
   it('translates every point by the torso displacement', () => {

@@ -97,6 +97,14 @@ export function createPoseMcpTools(
           warnings: result.violations.map((violation) => violation.message),
         };
       });
+      const distinctPoses = new Set(
+        candidates.map((candidate) => JSON.stringify(candidate.pose)),
+      );
+      if (distinctPoses.size !== candidates.length) {
+        throw new InputValidationError(
+          'Candidates must produce three different poses.',
+        );
+      }
       store.submit(requestId, candidates);
       return candidates;
     },

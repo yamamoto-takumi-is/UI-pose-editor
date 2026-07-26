@@ -1,7 +1,9 @@
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
+import type { PoseGenerationRequest } from '../../../src/contracts/index.js';
 import type { CompanionConfig } from '../config.js';
+import { buildCodexPrompt } from './prompt.js';
 
 export interface CodexRunResult {
   readonly exitCode: number;
@@ -10,7 +12,10 @@ export interface CodexRunResult {
 
 export interface CodexRunner {
   version(): Promise<string | undefined>;
-  run(requestId: string, signal: AbortSignal): Promise<CodexRunResult>;
+  run(
+    request: PoseGenerationRequest,
+    signal: AbortSignal,
+  ): Promise<CodexRunResult>;
 }
 
 const MAX_CAPTURED_STDERR = 16 * 1024;
@@ -43,20 +48,6 @@ function codexInvocation(): CodexInvocation {
     }
   }
   return { command: 'codex.exe', prefix: [] };
-}
-
-function fixedPrompt(requestId: string): string {
-  return [
-    'You generate pose candidates using only the pose_editor MCP tools.',
-    `The request id is: ${requestId}`,
-    'Call get_pose_request with that exact id.',
-    'Call list_pose_templates only if useful.',
-    'Create three meaningfully different candidates based on the current pose.',
-    'Express every change only as allowed PoseCommand objects.',
-    'Call submit_pose_candidates with that exact id and the candidates.',
-    'Do not edit files, run shell commands, output code, fetch URLs, or use other tools.',
-    'Respect character-left and character-right rather than screen directions.',
-  ].join('\n');
 }
 
 function captureCommand(
@@ -95,7 +86,7 @@ export function createCodexRunner(config: CompanionConfig): CodexRunner {
         : undefined;
     },
 
-    run(requestId, signal) {
+    run(request, signal) {
       return new Promise((resolve, reject) => {
         // No user input is placed in argv and no shell is involved.
         const invocation = codexInvocation();
@@ -122,13 +113,17 @@ export function createCodexRunner(config: CompanionConfig): CodexRunner {
           stderr = (stderr + chunk).slice(-MAX_CAPTURED_STDERR);
         });
         const abort = () => child.kill();
-        signal.addEventListener('abort', abort, { once: true });
+        if (signal.aborted) {
+          abort();
+        } else {
+          signal.addEventListener('abort', abort, { once: true });
+        }
         child.once('error', reject);
         child.once('close', (code) => {
           signal.removeEventListener('abort', abort);
           resolve({ exitCode: code ?? -1, stderr });
         });
-        child.stdin.end(fixedPrompt(requestId), 'utf8');
+        child.stdin.end(buildCodexPrompt(request), 'utf8');
       });
     },
   };

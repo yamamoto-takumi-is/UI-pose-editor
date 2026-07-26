@@ -12,7 +12,25 @@ import {
 } from './validation';
 
 export const DEFAULT_COMPANION_URL = 'http://127.0.0.1:4317';
-const DEFAULT_TIMEOUT_MS = 60_000;
+export const DEFAULT_COMPANION_TIMEOUT_MS = 120_000;
+
+type BrowserLocation = Pick<
+  Location,
+  'hostname' | 'origin' | 'port' | 'protocol'
+>;
+
+export function resolveDefaultCompanionUrl(
+  location: BrowserLocation | undefined = globalThis.location,
+): string {
+  if (!location) return DEFAULT_COMPANION_URL;
+  const isHttps = location.protocol === 'https:';
+  const isLocalCompanion =
+    location.port === '4317' &&
+    (location.hostname === '127.0.0.1' ||
+      location.hostname === 'localhost' ||
+      location.hostname === '[::1]');
+  return isHttps || isLocalCompanion ? location.origin : DEFAULT_COMPANION_URL;
+}
 
 export class CompanionClientError extends Error {
   constructor(
@@ -76,11 +94,11 @@ export function createCompanionClient(
   options: CompanionClientOptions = {},
 ): CompanionClient {
   const fetcher = options.fetch ?? globalThis.fetch;
-  const baseUrl = (options.baseUrl ?? DEFAULT_COMPANION_URL).replace(
+  const baseUrl = (options.baseUrl ?? resolveDefaultCompanionUrl()).replace(
     /\/+$/,
     '',
   );
-  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const timeoutMs = options.timeoutMs ?? DEFAULT_COMPANION_TIMEOUT_MS;
 
   async function request(
     path: string,

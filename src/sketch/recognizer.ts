@@ -6,6 +6,7 @@ import type {
   Stroke,
   PoseState,
   LimbId,
+  Point,
 } from '../contracts';
 import { inferSkeleton, swapSkeletonSides } from './inferSkeleton';
 import { normalizeStrokes } from './normalize';
@@ -21,20 +22,22 @@ const limbLabels: Record<LimbId, string> = {
 
 function createOverlay(
   skeleton: ReturnType<typeof inferSkeleton>,
+  toInput: (point: Point) => Point,
 ): readonly SketchOverlayItem[] {
+  const pathToInput = (points: readonly Point[]) => points.map(toInput);
   const overlay: SketchOverlayItem[] = [];
   if (skeleton.head) {
     overlay.push({
       kind: 'path',
       id: 'recognized-head',
       label: '頭',
-      points: skeleton.head.stroke.points,
+      points: pathToInput(skeleton.head.stroke.points),
     });
     overlay.push({
       kind: 'point',
       id: 'head-center',
       label: '頭の中心',
-      point: skeleton.head.center,
+      point: toInput(skeleton.head.center),
     });
   }
   if (skeleton.torso) {
@@ -42,8 +45,31 @@ function createOverlay(
       kind: 'path',
       id: 'recognized-torso',
       label: '胴体',
-      points: skeleton.torso.stroke.points,
+      points: pathToInput(skeleton.torso.stroke.points),
     });
+    if (skeleton.anchors) {
+      const anchorLabels = {
+        neck: '首',
+        leftArm: '左肩',
+        rightArm: '右肩',
+        leftLeg: '左股',
+        rightLeg: '右股',
+      } as const;
+      overlay.push({
+        kind: 'point',
+        id: 'neck-anchor',
+        label: anchorLabels.neck,
+        point: toInput(skeleton.anchors.neck),
+      });
+      (Object.keys(limbLabels) as LimbId[]).forEach((limb) => {
+        overlay.push({
+          kind: 'point',
+          id: `${limb}-anchor`,
+          label: anchorLabels[limb],
+          point: toInput(skeleton.anchors!.limbs[limb]),
+        });
+      });
+    }
   }
   (Object.keys(limbLabels) as LimbId[]).forEach((limb) => {
     const detection = skeleton.limbs[limb];
@@ -52,19 +78,23 @@ function createOverlay(
       kind: 'path',
       id: `recognized-${limb}`,
       label: limbLabels[limb],
-      points: detection.points,
+      points: pathToInput(
+        detection.snapped
+          ? [detection.anchor, ...detection.points]
+          : detection.points,
+      ),
     });
     overlay.push({
       kind: 'point',
       id: `${limb}-joint`,
       label: limb.endsWith('Arm') ? '推定ひじ' : '推定ひざ',
-      point: detection.joint,
+      point: toInput(detection.joint),
     });
     overlay.push({
       kind: 'target',
       id: `${limb}-target`,
       label: limb.endsWith('Arm') ? '推定手先' : '推定足先',
-      point: detection.target,
+      point: toInput(detection.target),
     });
   });
   return overlay;
@@ -121,7 +151,11 @@ export class DeterministicSketchRecognizer implements SketchRecognizer {
     const skeleton = inferSkeleton(prepared);
     warnings.push(...skeleton.warnings);
     if (!skeleton.torso) {
-      return { candidates: [], overlay: createOverlay(skeleton), warnings };
+      return {
+        candidates: [],
+        overlay: createOverlay(skeleton, normalized.toInput),
+        warnings,
+      };
     }
     const candidates = [
       candidateFor(skeleton, basePose, 'primary', '認識候補'),
@@ -140,7 +174,7 @@ export class DeterministicSketchRecognizer implements SketchRecognizer {
 
     return {
       candidates: candidates.slice(0, 3),
-      overlay: createOverlay(skeleton),
+      overlay: createOverlay(skeleton, normalized.toInput),
       warnings: [...new Set(warnings)],
     };
   }

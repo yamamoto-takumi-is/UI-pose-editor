@@ -116,3 +116,19 @@ tests/editor/
 ## 11. 完了報告
 
 変更ファイル、操作マッピング、検証したブラウザ、テスト結果、既知のUI制限を記載する。
+# 第2版 Agent 2 限定作業
+
+- 所有パス: `src/editor/**`, `tests/editor/**`
+- 腕の表示を太くし、見た目以上のポインター当たり判定を確保する。
+- 胴体中央ハンドルのドラッグは平行移動、胴体面の中央以外のドラッグは回転にする。既存の回転ハンドル、キーボード操作、制約表示を壊さない。
+- 胴体面、腕、関節の重なりでは、小さい明示ハンドルを優先する。
+- マウス、タッチ相当ポインター、キーボード、アクセシビリティ名を検査する。
+- `src/app/`、`src/core/`、共有契約、ルート設定、lockfile は編集しない。
+# 第3版 Agent 2 限定作業
+
+- 所有パス: `src/editor/**`, `tests/editor/**`
+- 1回drag後も選択表示が残る同一部位を、2回目のpointerdownから再びdragできない不具合を再現して原因を特定する。
+- selected state、pointer capture、drag state、preview stateを監査し、見た目と操作可能性を一致させる。
+- 同一handleの連続2 drag、別handle、clickのみ、pointercancel、touch相当を回帰テストする。
+- 選択表示を消すだけで症状を隠さず、再選択・再dragが成立することを検査する。
+- 他Agent領域、共有契約、root設定、lockfileを編集しない。

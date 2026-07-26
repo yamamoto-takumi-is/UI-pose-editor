@@ -21,11 +21,14 @@ npm --prefix companion start
 ```
 
 Open `http://127.0.0.1:4317/`. Stop it with Ctrl+C. Check
-`http://127.0.0.1:4317/health` before a demo or recording. A static GitHub Pages
-deployment intentionally reports the Companion as unavailable; localhost
-access from that origin is not part of the demo contract.
+`http://127.0.0.1:4317/health` before a demo or recording. The local submission
+mode intentionally leaves the Companion unavailable; editor, sketch, history,
+and export continue to work.
 
 The browser submits generation requests to `POST /api/pose-candidates`.
+Browser and server generation deadlines are both 120 seconds. Cancelling the
+browser request terminates that generation, and concurrent requests are
+rejected while one generation is active.
 
 The server listens only on `127.0.0.1`, accepts its own origin and the configured
 Vite development origin, limits JSON bodies to 64 KiB, and processes only one
@@ -33,10 +36,29 @@ generation at a time. Prompt text is sent through the MCP request store, never
 as a shell argument. Codex runs with fixed arguments, stdin, an ephemeral
 session, a read-only sandbox, and no shell.
 
+## Authenticated HTTPS user test
+
+Install ngrok and configure its authtoken outside this repository. Then run
+the wrapper with at least one participant email. Google is the default OAuth
+provider; use `-OAuthProvider` only to select another supported provider:
+
+```text
+scripts\run-user-test-ngrok.cmd -AllowedEmail participant@example.com
+```
+
+The script builds both applications, starts ngrok first, reads the HTTPS URL
+from ngrok's local API, allows only that origin in the Companion process, and
+prints the URL. It refuses to start without OAuth and an allowlisted email.
+The email restriction is held in an OS temporary Traffic Policy file only
+while the script runs; cleanup removes that file and stops only the child
+processes started by the script. No authtoken or email is written into the
+repository. Current ngrok documentation recommends Traffic Policy because the
+older `--oauth` and `--oauth-allow-email` flags are deprecated.
+
 ## MCP and troubleshooting
 
 `POST /mcp` exposes only `get_pose_request`, `list_pose_templates`, and
-`submit_pose_candidates`. Candidate submissions contain one to three strict
+`submit_pose_candidates`. Candidate submissions contain exactly three strict
 arrays of `PoseCommand`; arbitrary code, URLs, file paths, and shell commands
 are not accepted.
 

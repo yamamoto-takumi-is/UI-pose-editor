@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { PoseEditor } from '../../src/editor';
 import { standingPoseFixture } from '../fixtures/standingPose';
@@ -42,6 +42,76 @@ describe('PoseEditor rendering', () => {
 
     expect(hit).toHaveAttribute('r', '22');
     expect(visible).toHaveAttribute('width', '14');
+  });
+
+  it('renders arms and their pointer targets thicker than other limbs', () => {
+    const { container } = render(<PoseEditor {...props()} />);
+    const arm = container.querySelector('[data-part="leftUpperArm"]');
+    const leg = container.querySelector('[data-part="leftThigh"]');
+    const armHit = container.querySelector(
+      '[data-handle="segment:leftUpperArm"] .hitLine',
+    );
+    const legHit = container.querySelector(
+      '[data-handle="segment:leftThigh"] .hitLine',
+    );
+
+    expect(arm).toHaveClass('armSegment');
+    expect(leg).not.toHaveClass('armSegment');
+    expect(armHit).toHaveClass('armHitLine');
+    expect(legHit).not.toHaveClass('armHitLine');
+  });
+
+  it('paints explicit handles after broad torso and segment hit regions', () => {
+    const { container } = render(<PoseEditor {...props()} />);
+    const torsoSurface = container.querySelector(
+      '[data-handle="torsoSurface"]',
+    )!;
+    const arm = container.querySelector(
+      '[data-handle="segment:leftUpperArm"]',
+    )!;
+    const torsoCenter = container.querySelector('[data-handle="torso"]')!;
+    const shoulder = container.querySelector(
+      '[data-handle="joint:leftShoulder"]',
+    )!;
+
+    expect(
+      torsoSurface.compareDocumentPosition(torsoCenter) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      arm.compareDocumentPosition(shoulder) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('does not shrink a segment hit target when it becomes selected', () => {
+    const { container } = render(<PoseEditor {...props()} />);
+    const handle = container.querySelector(
+      '[data-handle="segment:leftUpperArm"]',
+    )!;
+    const hitLine = handle.querySelector('.hitLine')!;
+
+    fireEvent.focus(handle);
+
+    expect(handle).toHaveAttribute('data-selected', 'true');
+    expect(hitLine).toHaveAttribute('stroke-width', '52');
+  });
+
+  it('shows whole-body selection on the character without changing hit geometry', () => {
+    const { container } = render(<PoseEditor {...props()} />);
+
+    fireEvent.focus(container.querySelector('[data-handle="torso"]')!);
+
+    expect(container.querySelector('[data-part="torso"]')).toHaveClass(
+      'highlighted',
+    );
+    expect(container.querySelector('[data-part="leftUpperArm"]')).toHaveClass(
+      'highlighted',
+    );
+    expect(
+      getComputedStyle(
+        container.querySelector('[data-handle="torso"] .hitArea')!,
+      ).strokeWidth,
+    ).not.toBe('4px');
   });
 
   it('keeps the viewBox centered while clamping zoom', () => {

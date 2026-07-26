@@ -9,6 +9,7 @@ import {
   segmentHandle,
   torsoHandle,
   torsoRotationHandle,
+  torsoSurfaceHandle,
   type HandleDefinition,
 } from './hitTargets';
 
@@ -116,6 +117,44 @@ export function Handles(props: HandlesProps) {
         data-testid="hit-targets"
         data-export-exclude="true"
       >
+        <g
+          data-handle={torsoSurfaceHandle.id}
+          data-pointer-only="true"
+          aria-hidden="true"
+          className="handleGroup"
+        >
+          <polygon
+            points={[
+              p.torsoTopLeft,
+              p.torsoTopRight,
+              p.torsoBottomRight,
+              p.torsoBottomLeft,
+            ]
+              .map((point) => `${point.x},${point.y}`)
+              .join(' ')}
+            className="torsoSurfaceHitArea"
+          />
+        </g>
+        <HandleGroup handle={segmentHandle('head')} {...props}>
+          <circle
+            cx={p.headCenter.x}
+            cy={p.headCenter.y}
+            r="24"
+            className="hitArea"
+          />
+        </HandleGroup>
+        {characterSegments.map(({ id, from, to }) => (
+          <HandleGroup key={id} handle={segmentHandle(id)} {...props}>
+            <line
+              x1={p[from].x}
+              y1={p[from].y}
+              x2={p[to].x}
+              y2={p[to].y}
+              strokeWidth={id.includes('Arm') ? 52 : 40}
+              className={id.includes('Arm') ? 'hitLine armHitLine' : 'hitLine'}
+            />
+          </HandleGroup>
+        ))}
         <HandleGroup handle={torsoHandle} {...props}>
           <circle
             cx={p.torsoCenter.x}
@@ -153,25 +192,6 @@ export function Handles(props: HandlesProps) {
               cy={p[jointPoint[joint]].y}
               r="22"
               className="hitArea"
-            />
-          </HandleGroup>
-        ))}
-        <HandleGroup handle={segmentHandle('head')} {...props}>
-          <circle
-            cx={p.headCenter.x}
-            cy={p.headCenter.y}
-            r="24"
-            className="hitArea"
-          />
-        </HandleGroup>
-        {characterSegments.map(({ id, from, to }) => (
-          <HandleGroup key={id} handle={segmentHandle(id)} {...props}>
-            <line
-              x1={p[from].x}
-              y1={p[from].y}
-              x2={p[to].x}
-              y2={p[to].y}
-              className="hitLine"
             />
           </HandleGroup>
         ))}

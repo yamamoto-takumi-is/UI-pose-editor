@@ -1,4 +1,40 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
-  <rect width="48" height="48" fill="#e8f0fa"/>
-  <path d="M-12 48 48-12M0 60 60 0" stroke="#386da8" stroke-width="9"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+  <defs>
+    <linearGradient id="stripe-base" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#edf5fc"/>
+      <stop offset=".55" stop-color="#d6e6f5"/>
+      <stop offset="1" stop-color="#bfd4e8"/>
+    </linearGradient>
+    <linearGradient id="blue-band" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#244f80"/>
+      <stop offset=".48" stop-color="#4b83ba"/>
+      <stop offset="1" stop-color="#183f6f"/>
+    </linearGradient>
+    <filter id="stripe-fiber" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency=".08 .72" numOctaves="2" seed="8" result="noise"/>
+      <feComponentTransfer in="noise">
+        <feFuncA type="table" tableValues="0 .12"/>
+      </feComponentTransfer>
+      <feBlend in="SourceGraphic" mode="soft-light"/>
+    </filter>
+  </defs>
+  <rect width="96" height="96" fill="url(#stripe-base)"/>
+  <g transform="rotate(-38 48 48)">
+    <rect x="-36" y="-42" width="14" height="180" fill="url(#blue-band)"/>
+    <rect x="9" y="-42" width="14" height="180" fill="url(#blue-band)"/>
+    <rect x="54" y="-42" width="14" height="180" fill="url(#blue-band)"/>
+    <rect x="99" y="-42" width="14" height="180" fill="url(#blue-band)"/>
+    <g fill="#fff" opacity=".64">
+      <rect x="-19" y="-42" width="2" height="180"/>
+      <rect x="26" y="-42" width="2" height="180"/>
+      <rect x="71" y="-42" width="2" height="180"/>
+    </g>
+    <g fill="#173d68" opacity=".3">
+      <rect x="-24" y="-42" width="2" height="180"/>
+      <rect x="21" y="-42" width="2" height="180"/>
+      <rect x="66" y="-42" width="2" height="180"/>
+    </g>
+  </g>
+  <rect width="96" height="96" fill="#5f7992" opacity=".13" filter="url(#stripe-fiber)"/>
+  <rect x=".75" y=".75" width="94.5" height="94.5" fill="none" stroke="#7693ad" stroke-width="1.5" opacity=".38"/>
 </svg>

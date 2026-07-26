@@ -161,3 +161,13 @@ Codex CLIを通常テストで実際に呼ばず、fake runnerを注入する。
 ## 11. 完了報告
 
 利用したCodex CLIバージョン、MCPツール、HTTP契約、security controls、fake/実smoke test結果、既知の制限を記載する。
+# 第2版 Agent 5 限定作業
+
+- 所有パス: `src/llm/**`, `companion/**`, `tests/companion/**`, `scripts/run-user-test-ngrok.ps1`, `scripts/run-user-test-ngrok.cmd`
+- リクエスト固有promptを短縮し、固定の出力契約・候補生成手順は Companion 側テンプレートにまとめる。
+- Codex CLI のセッション再利用は、現行CLIが提供する安定した非対話インターフェイスを確認できる場合だけ採用する。確認できない場合は安全な単発実行を維持する。
+- 明示的な全身指示では固定テンプレートを候補生成の補助に使えるようにし、3候補の差分説明とサーバー検証は維持する。
+- タイムアウトは60秒以内を目標にし、実環境で不足する場合はブラウザと Companion を120秒で一致させる。取消、重複要求、遅延応答の扱いをテストする。
+- ngrokスクリプトは、OAuth provider（既定はGoogle）と許可メールを指定し、許可メールなしでは起動しない。ngrokを先に起動してHTTPS URLを取得し、そのoriginだけを許可してCompanionを起動する。終了時は自身が起動した子プロセスだけを停止する。
+- ngrok authtoken、参加者メール、認証情報をファイルへ保存しない。
+- `src/app/`、共有契約、ルート設定、lockfile は編集しない。

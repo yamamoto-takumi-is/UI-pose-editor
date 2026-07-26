@@ -1,4 +1,10 @@
-import { createCompanionClient, CompanionClientError } from '../../src/llm';
+import {
+  createCompanionClient,
+  CompanionClientError,
+  DEFAULT_COMPANION_TIMEOUT_MS,
+  DEFAULT_COMPANION_URL,
+  resolveDefaultCompanionUrl,
+} from '../../src/llm';
 import { standingPoseFixture } from '../fixtures/standingPose';
 
 const request = {
@@ -8,6 +14,54 @@ const request = {
 };
 
 describe('browser Companion client', () => {
+  it.each([
+    ['https://pose-test.ngrok.app/editor', 'https://pose-test.ngrok.app'],
+    ['http://127.0.0.1:4317/', 'http://127.0.0.1:4317'],
+    ['http://localhost:4317/', 'http://localhost:4317'],
+  ])(
+    'uses the page origin for HTTPS or Companion-hosted pages',
+    (url, expected) => {
+      expect(resolveDefaultCompanionUrl(new URL(url))).toBe(expected);
+    },
+  );
+
+  it.each([
+    'http://127.0.0.1:5173/',
+    'http://localhost:5173/',
+    'http://example.test/',
+  ])('keeps the local Companion default for an HTTP dev/static page', (url) => {
+    expect(resolveDefaultCompanionUrl(new URL(url))).toBe(
+      DEFAULT_COMPANION_URL,
+    );
+  });
+
+  it('prefers an explicit base URL over the page origin', async () => {
+    const fetcher = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          connected: true,
+          codexAvailable: true,
+          message: 'ready',
+        }),
+        { status: 200 },
+      ),
+    );
+    const client = createCompanionClient({
+      baseUrl: 'https://explicit.example/',
+      fetch: fetcher,
+    });
+
+    await client.health();
+
+    expect(fetcher).toHaveBeenCalledWith(
+      'https://explicit.example/health',
+      expect.any(Object),
+    );
+  });
+
+  it('uses the same 120 second production budget as Companion', () => {
+    expect(DEFAULT_COMPANION_TIMEOUT_MS).toBe(120_000);
+  });
   it('treats an unavailable Companion as a disconnected health state', async () => {
     const client = createCompanionClient({
       fetch: vi.fn().mockRejectedValue(new TypeError('connection refused')),

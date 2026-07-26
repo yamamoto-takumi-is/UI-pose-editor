@@ -35,12 +35,12 @@ const toolDefinitions = [
   {
     name: 'submit_pose_candidates',
     description:
-      'Submit one to three candidates expressed only as allowed PoseCommand arrays.',
+      'Submit exactly three meaningfully different candidates expressed only as allowed PoseCommand arrays.',
     inputSchema: {
       type: 'object',
       properties: {
         requestId: { type: 'string' },
-        candidates: { type: 'array', minItems: 1, maxItems: 3 },
+        candidates: { type: 'array', minItems: 3, maxItems: 3 },
       },
       required: ['requestId', 'candidates'],
       additionalProperties: false,

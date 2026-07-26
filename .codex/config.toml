@@ -12,4 +12,4 @@ enabled_tools = [
   "submit_pose_candidates",
 ]
 default_tools_approval_mode = "approve"
-tool_timeout_sec = 60
+tool_timeout_sec = 120

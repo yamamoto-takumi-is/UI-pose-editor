@@ -26,10 +26,10 @@ describe('Codex generation orchestration', () => {
     const store = new PoseRequestStore();
     const runner: CodexRunner = {
       version: async () => 'fake',
-      run: async (requestId) => {
-        store.submit(requestId, [
+      run: async (generationRequest) => {
+        store.submit(generationRequest.requestId, [
           {
-            id: `${requestId}:1`,
+            id: `${generationRequest.requestId}:1`,
             source: 'llm',
             label: '候補',
             description: 'fake',
@@ -66,7 +66,7 @@ describe('Codex generation orchestration', () => {
   it('aborts a runner and returns a typed timeout', async () => {
     const runner: CodexRunner = {
       version: async () => 'fake',
-      run: async (_requestId, signal) =>
+      run: async (_request, signal) =>
         new Promise((resolve) => {
           signal.addEventListener(
             'abort',
@@ -79,5 +79,51 @@ describe('Codex generation orchestration', () => {
     await expect(generator.generate(request)).rejects.toMatchObject({
       code: 'timeout',
     });
+  });
+
+  it('cancels the runner, rejects duplicates while active, and releases the slot', async () => {
+    const runner: CodexRunner = {
+      version: async () => 'fake',
+      run: async (_request, signal) =>
+        new Promise((resolve) => {
+          signal.addEventListener(
+            'abort',
+            () => resolve({ exitCode: -1, stderr: '' }),
+            { once: true },
+          );
+        }),
+    };
+    const generator = new PoseGenerator(new PoseRequestStore(), runner, {
+      ...config,
+      requestTimeoutMs: 20,
+    });
+    const controller = new AbortController();
+    const first = generator.generate(request, controller.signal);
+    await expect(
+      generator.generate({ ...request, requestId: 'generate-2' }),
+    ).rejects.toMatchObject({ code: 'busy' });
+    controller.abort();
+    await expect(first).rejects.toMatchObject({ code: 'cancelled' });
+    await expect(
+      generator.generate({ ...request, requestId: 'generate-3' }),
+    ).rejects.toMatchObject({ code: 'timeout' });
+  });
+
+  it('does not start work for an already-cancelled request', async () => {
+    const runner: CodexRunner = {
+      version: async () => 'fake',
+      run: async (_request, signal) => ({
+        exitCode: signal.aborted ? -1 : 0,
+        stderr: '',
+      }),
+    };
+    const controller = new AbortController();
+    controller.abort();
+    await expect(
+      new PoseGenerator(new PoseRequestStore(), runner, config).generate(
+        request,
+        controller.signal,
+      ),
+    ).rejects.toMatchObject({ code: 'cancelled' });
   });
 });

@@ -9,7 +9,8 @@ import type { PoseRequestStore } from '../store/requestStore.js';
 export class GenerationError extends Error {
   constructor(
     message: string,
-    readonly code: 'busy' | 'cli-failed' | 'missing-candidates' | 'timeout',
+    readonly code:
+      'busy' | 'cancelled' | 'cli-failed' | 'missing-candidates' | 'timeout',
   ) {
     super(message);
     this.name = 'GenerationError';
@@ -27,6 +28,7 @@ export class PoseGenerator {
 
   async generate(
     request: PoseGenerationRequest,
+    signal?: AbortSignal,
   ): Promise<PoseGenerationResponse> {
     if (this.#busy) {
       throw new GenerationError('Another generation is in progress.', 'busy');
@@ -34,16 +36,22 @@ export class PoseGenerator {
     this.#busy = true;
     this.store.create(request);
     const controller = new AbortController();
+    const cancel = () => controller.abort(signal?.reason);
+    signal?.addEventListener('abort', cancel, { once: true });
+    if (signal?.aborted) cancel();
     const timer = setTimeout(
       () => controller.abort(),
       this.config.requestTimeoutMs,
     );
     try {
-      const result = await this.runner.run(
-        request.requestId,
-        controller.signal,
-      );
+      const result = await this.runner.run(request, controller.signal);
       if (controller.signal.aborted) {
+        if (signal?.aborted) {
+          throw new GenerationError(
+            'Codex generation was cancelled.',
+            'cancelled',
+          );
+        }
         throw new GenerationError('Codex generation timed out.', 'timeout');
       }
       if (result.exitCode !== 0) {
@@ -66,6 +74,7 @@ export class PoseGenerator {
       };
     } finally {
       clearTimeout(timer);
+      signal?.removeEventListener('abort', cancel);
       this.store.delete(request.requestId);
       this.#busy = false;
     }

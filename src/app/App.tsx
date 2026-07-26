@@ -33,18 +33,50 @@ import { SketchPanel } from '../sketch';
 import '../styles/app.css';
 
 const INITIAL_POSE = createStandingPose();
+const PREVIEW_BACKGROUND = '#eef1ed';
+const ARM_CAPSULE_WIDTH = 44;
 
 function id(prefix: string) {
   return `${prefix}-${crypto.randomUUID()}`;
 }
 
-function poseSvgMarkup(pose: PoseState): string {
+function capsulePath(
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  width = ARM_CAPSULE_WIDTH,
+): string {
+  const radius = width / 2;
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const length = Math.hypot(dx, dy);
+  if (length === 0) {
+    return `M ${from.x - radius} ${from.y} A ${radius} ${radius} 0 1 0 ${from.x + radius} ${from.y} A ${radius} ${radius} 0 1 0 ${from.x - radius} ${from.y} Z`;
+  }
+  const nx = (-dy / length) * radius;
+  const ny = (dx / length) * radius;
+  return [
+    `M ${from.x + nx} ${from.y + ny}`,
+    `L ${to.x + nx} ${to.y + ny}`,
+    `A ${radius} ${radius} 0 0 1 ${to.x - nx} ${to.y - ny}`,
+    `L ${from.x - nx} ${from.y - ny}`,
+    `A ${radius} ${radius} 0 0 1 ${from.x + nx} ${from.y + ny}`,
+    'Z',
+  ].join(' ');
+}
+
+function patternMarkup(): string {
+  return '<defs><pattern id="paper-pattern" width="28" height="28" patternUnits="userSpaceOnUse"><rect width="28" height="28" fill="#fffdf7"/><path d="M0 7H28M0 21H28" stroke="#d9d2c3" stroke-width="1"/></pattern><pattern id="stripes-pattern" width="32" height="32" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="16" height="32" fill="#dcecff"/><rect x="16" width="16" height="32" fill="#fff"/></pattern><pattern id="dots-pattern" width="28" height="28" patternUnits="userSpaceOnUse"><rect width="28" height="28" fill="#fff3df"/><circle cx="7" cy="7" r="4" fill="#005fcc"/><circle cx="21" cy="21" r="4" fill="#a23b00"/></pattern></defs>';
+}
+
+function poseSvgMarkup(pose: PoseState, textureId: string): string {
   const { points: p } = computeJointPositions(pose);
-  const lines = [
+  const armSegments = [
     ['leftShoulder', 'leftElbow'],
     ['leftElbow', 'leftHand'],
     ['rightShoulder', 'rightElbow'],
     ['rightElbow', 'rightHand'],
+  ] as const;
+  const legSegments = [
     ['leftHip', 'leftKnee'],
     ['leftKnee', 'leftFoot'],
     ['rightHip', 'rightKnee'],
@@ -58,7 +90,8 @@ function poseSvgMarkup(pose: PoseState): string {
   ]
     .map((point) => `${point.x},${point.y}`)
     .join(' ');
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800"><rect width="800" height="800" fill="#f7f8fa"/><g fill="white" stroke="#1f2937" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"><polygon points="${torso}" stroke-width="8"/>${lines.map(([from, to]) => `<line x1="${p[from].x}" y1="${p[from].y}" x2="${p[to].x}" y2="${p[to].y}"/>`).join('')}<line x1="${p.neckBase.x}" y1="${p.neckBase.y}" x2="${p.headCenter.x}" y2="${p.headCenter.y}"/><circle cx="${p.headCenter.x}" cy="${p.headCenter.y}" r="48" stroke-width="7"/></g></svg>`;
+  const textureFill = `url(#${textureId}-pattern)`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800">${patternMarkup()}<rect data-preview-background="" width="800" height="800" fill="${PREVIEW_BACKGROUND}"/><g fill="${textureFill}" stroke="#1f2937" stroke-linecap="round" stroke-linejoin="round"><polygon points="${torso}" stroke-width="8"/>${armSegments.map(([from, to]) => `<path data-preview-arm="" data-preview-arm-segment="" d="${capsulePath(p[from], p[to])}" fill="${textureFill}" stroke-width="8"/>`).join('')}${legSegments.map(([from, to]) => `<line x1="${p[from].x}" y1="${p[from].y}" x2="${p[to].x}" y2="${p[to].y}" stroke-width="18"/>`).join('')}<line x1="${p.neckBase.x}" y1="${p.neckBase.y}" x2="${p.headCenter.x}" y2="${p.headCenter.y}" stroke-width="18"/><circle cx="${p.headCenter.x}" cy="${p.headCenter.y}" r="48" stroke-width="7"/></g></svg>`;
 }
 
 function PosePreviewSvg({
@@ -77,11 +110,13 @@ function PosePreviewSvg({
   ]
     .map((point) => `${point.x},${point.y}`)
     .join(' ');
-  const segments = [
+  const armSegments = [
     [p.leftShoulder, p.leftElbow],
     [p.leftElbow, p.leftHand],
     [p.rightShoulder, p.rightElbow],
     [p.rightElbow, p.rightHand],
+  ];
+  const legSegments = [
     [p.leftHip, p.leftKnee],
     [p.leftKnee, p.leftFoot],
     [p.rightHip, p.rightKnee],
@@ -127,7 +162,12 @@ function PosePreviewSvg({
           <circle cx="21" cy="21" r="4" fill="#a23b00" />
         </pattern>
       </defs>
-      <rect width="800" height="800" fill="#f7f8fa" />
+      <rect
+        data-preview-background=""
+        width="800"
+        height="800"
+        fill={PREVIEW_BACKGROUND}
+      />
       <g
         fill={`url(#${textureId}-pattern)`}
         stroke="#1f2937"
@@ -135,9 +175,19 @@ function PosePreviewSvg({
         strokeLinejoin="round"
       >
         <polygon points={torso} strokeWidth="8" />
-        {segments.map(([from, to], index) => (
+        {armSegments.map(([from, to], index) => (
+          <path
+            key={`arm-${index}`}
+            data-preview-arm=""
+            data-preview-arm-segment=""
+            d={capsulePath(from, to)}
+            fill={`url(#${textureId}-pattern)`}
+            strokeWidth="8"
+          />
+        ))}
+        {legSegments.map(([from, to], index) => (
           <line
-            key={index}
+            key={`leg-${index}`}
             x1={from.x}
             y1={from.y}
             x2={to.x}
@@ -260,7 +310,7 @@ export function App() {
       id: id('saved'),
       version: 1,
       pose: history.present,
-      thumbnailSvg: poseSvgMarkup(history.present),
+      thumbnailSvg: poseSvgMarkup(history.present, textureId),
       textureId,
       savedAt: Date.now(),
       label: `姿勢 ${savedPoses.length + 1}`,
@@ -299,7 +349,7 @@ export function App() {
     try {
       await svgToImageBlob(svg, {
         format,
-        background: format === 'jpeg' ? '#f7f8fa' : null,
+        background: format === 'jpeg' ? PREVIEW_BACKGROUND : null,
         filename: `pose-canvas.${format}`,
       });
       setExportMessage(`${format.toUpperCase()}を保存しました。`);
@@ -325,7 +375,7 @@ export function App() {
             大まかに描く。候補を確かめる。人形を直接動かして仕上げる。
           </p>
         </div>
-        <div className="toolbar-card" data-tutorial-target="toolbar">
+        <div className="toolbar-card" data-tutorial-target="save-export">
           <Toolbar
             canUndo={history.past.length > 0}
             canRedo={history.future.length > 0}
@@ -473,7 +523,7 @@ export function App() {
           />
         </section>
 
-        <section className="input-card llm-card">
+        <section className="input-card llm-card" data-tutorial-target="llm">
           <div className="section-heading">
             <div>
               <p className="section-number">03 / LANGUAGE INPUT</p>

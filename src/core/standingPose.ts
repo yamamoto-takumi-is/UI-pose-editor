@@ -1,5 +1,7 @@
 import type { JointId, LimbId, PoseState } from '../contracts';
 
+const degrees = (value: number) => (value * Math.PI) / 180;
+
 export const JOINT_IDS: readonly JointId[] = [
   'neck',
   'waist',
@@ -27,13 +29,15 @@ export function createStandingPose(): PoseState {
     joints: {
       neck: 0,
       waist: 0,
-      leftShoulder: 0.12,
-      leftElbow: 0,
-      rightShoulder: -0.12,
-      rightElbow: 0,
-      leftHip: 0.08,
+      // In the front view, the character's left is screen-right. Mirrored
+      // signs therefore open the limbs away from the torso on each side.
+      leftShoulder: degrees(-32),
+      leftElbow: degrees(12),
+      rightShoulder: degrees(32),
+      rightElbow: degrees(-12),
+      leftHip: degrees(-4),
       leftKnee: 0,
-      rightHip: -0.08,
+      rightHip: degrees(4),
       rightKnee: 0,
     },
     bendHints: {

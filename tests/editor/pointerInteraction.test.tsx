@@ -1,4 +1,5 @@
 import { fireEvent, render } from '@testing-library/react';
+import { useState } from 'react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PoseEditorProps } from '../../src/contracts';
 import { PoseEditor } from '../../src/editor';
@@ -38,6 +39,62 @@ function renderEditor(overrides: Partial<PoseEditorProps> = {}) {
   svg.setPointerCapture = vi.fn();
   svg.releasePointerCapture = vi.fn();
   return { ...result, svg, callbacks };
+}
+
+function renderControlledEditor() {
+  const callbacks = {
+    onPreviewPose: vi.fn(),
+    onCommitPose: vi.fn(),
+    onSelectionChange: vi.fn(),
+    onConstraintFeedback: vi.fn(),
+  };
+  function Harness() {
+    const [pose, setPose] = useState(standingPoseFixture);
+    const [previewPose, setPreviewPose] = useState<typeof pose | null>(null);
+    return (
+      <PoseEditor
+        pose={pose}
+        previewPose={previewPose}
+        highlightedParts={[]}
+        zoom={1}
+        onPreviewPose={(next) => {
+          callbacks.onPreviewPose(next);
+          setPreviewPose(next);
+        }}
+        onCommitPose={(next, meta) => {
+          callbacks.onCommitPose(next, meta);
+          setPose(next);
+          setPreviewPose(null);
+        }}
+        onSelectionChange={callbacks.onSelectionChange}
+        onConstraintFeedback={callbacks.onConstraintFeedback}
+      />
+    );
+  }
+  const result = render(<Harness />);
+  const svg = result.getByTestId('pose-editor') as unknown as SVGSVGElement;
+  Object.defineProperty(svg, 'getBoundingClientRect', {
+    value: () => ({
+      x: 0,
+      y: 0,
+      left: 0,
+      top: 0,
+      right: 800,
+      bottom: 800,
+      width: 800,
+      height: 800,
+      toJSON: () => ({}),
+    }),
+  });
+  const capturedPointers = new Set<number>();
+  svg.setPointerCapture = vi.fn((pointerId) => {
+    capturedPointers.add(pointerId);
+  });
+  svg.hasPointerCapture = vi.fn((pointerId) => capturedPointers.has(pointerId));
+  svg.releasePointerCapture = vi.fn((pointerId) => {
+    capturedPointers.delete(pointerId);
+  });
+  return { ...result, svg, callbacks, capturedPointers };
 }
 
 function drag(
@@ -96,13 +153,101 @@ describe('pointer interaction', () => {
 
     expect(svg.setPointerCapture).toHaveBeenCalledWith(7);
     expect(callbacks.onPreviewPose).toHaveBeenCalled();
-    const preview = callbacks.onPreviewPose.mock.calls.at(-1)?.[0];
+    const preview = callbacks.onPreviewPose.mock.calls[0][0];
     expect(preview.torso).toMatchObject({ x: 425, y: 365 });
     expect(callbacks.onCommitPose).toHaveBeenCalledTimes(1);
     expect(callbacks.onCommitPose.mock.calls[0][1]).toMatchObject({
       source: 'pointer',
       selectedPart: 'wholeBody',
     });
+  });
+
+  it('supports two consecutive drags of the same selected handle', () => {
+    const { container, svg, callbacks, capturedPointers } =
+      renderControlledEditor();
+
+    drag(container, svg, 'segment:leftUpperArm', [580, 240], [520, 300]);
+    drag(container, svg, 'segment:leftUpperArm', [520, 300], [470, 340]);
+
+    expect(callbacks.onCommitPose).toHaveBeenCalledTimes(2);
+    expect(svg.setPointerCapture).toHaveBeenCalledTimes(2);
+    expect(svg.releasePointerCapture).toHaveBeenCalledTimes(2);
+    expect(capturedPointers.size).toBe(0);
+    expect(
+      container.querySelector('[data-handle="segment:leftUpperArm"]'),
+    ).toHaveAttribute('data-selected', 'true');
+  });
+
+  it('can drag a different handle immediately after a selected handle', () => {
+    const { container, svg, callbacks } = renderControlledEditor();
+
+    drag(container, svg, 'segment:leftUpperArm', [580, 240], [520, 300]);
+    drag(container, svg, 'effector:rightFoot', [340, 710], [320, 680]);
+
+    expect(callbacks.onCommitPose).toHaveBeenCalledTimes(2);
+    expect(callbacks.onCommitPose.mock.calls[1][1].selectedPart).toBe(
+      'rightFoot',
+    );
+  });
+
+  it('keeps a selected handle usable after a click without movement', () => {
+    const { container, svg, callbacks } = renderControlledEditor();
+
+    drag(container, svg, 'segment:leftUpperArm', [580, 240], [580, 240]);
+    drag(container, svg, 'segment:leftUpperArm', [580, 240], [520, 300]);
+
+    expect(callbacks.onCommitPose).toHaveBeenCalledTimes(1);
+    expect(callbacks.onCommitPose.mock.calls[0][1].selectedPart).toBe(
+      'leftUpperArm',
+    );
+  });
+
+  it('rotates from the torso surface outside the center handle', () => {
+    const { container, svg, callbacks } = renderEditor();
+    drag(container, svg, 'torsoSurface', [450, 350], [400, 400]);
+
+    const committedPose = callbacks.onCommitPose.mock.calls[0][0];
+    expect(committedPose.torso.x).toBe(standingPoseFixture.torso.x);
+    expect(committedPose.torso.y).toBe(standingPoseFixture.torso.y);
+    expect(committedPose.torso.rotation).toBeCloseTo(Math.PI / 2);
+    expect(callbacks.onCommitPose.mock.calls[0][1]).toMatchObject({
+      label: '胴体面をドラッグして回転',
+      selectedPart: 'wholeBody',
+    });
+  });
+
+  it('supports a touch-equivalent pointer on the wider arm target', () => {
+    const { container, svg, callbacks } = renderEditor();
+    const target = container.querySelector(
+      '[data-handle="segment:leftUpperArm"]',
+    )!;
+
+    fireEvent.pointerDown(target, {
+      pointerId: 12,
+      pointerType: 'touch',
+      button: 0,
+      clientX: 580,
+      clientY: 240,
+    });
+    fireEvent.pointerMove(svg, {
+      pointerId: 12,
+      pointerType: 'touch',
+      clientX: 500,
+      clientY: 320,
+    });
+    fireEvent.pointerUp(svg, {
+      pointerId: 12,
+      pointerType: 'touch',
+      button: 0,
+      clientX: 500,
+      clientY: 320,
+    });
+
+    expect(svg.setPointerCapture).toHaveBeenCalledWith(12);
+    expect(callbacks.onCommitPose).toHaveBeenCalledTimes(1);
+    expect(callbacks.onCommitPose.mock.calls[0][1].selectedPart).toBe(
+      'leftUpperArm',
+    );
   });
 
   it.each([
@@ -154,6 +299,64 @@ describe('pointer interaction', () => {
       expect(callbacks.onCommitPose).not.toHaveBeenCalled();
     },
   );
+
+  it('releases capture on cancel and allows the same handle to drag again', () => {
+    const { container, svg, callbacks, capturedPointers } =
+      renderControlledEditor();
+    const target = container.querySelector(
+      '[data-handle="segment:leftUpperArm"]',
+    )!;
+    fireEvent.pointerDown(target, {
+      pointerId: 7,
+      button: 0,
+      clientX: 580,
+      clientY: 240,
+    });
+    fireEvent.pointerMove(svg, {
+      pointerId: 7,
+      clientX: 520,
+      clientY: 300,
+    });
+    fireEvent.pointerCancel(svg, { pointerId: 7 });
+
+    expect(capturedPointers.size).toBe(0);
+    drag(container, svg, 'segment:leftUpperArm', [580, 240], [520, 300]);
+    expect(callbacks.onCommitPose).toHaveBeenCalledTimes(1);
+  });
+
+  it('supports consecutive touch-equivalent drags', () => {
+    const { container, svg, callbacks } = renderControlledEditor();
+    const target = container.querySelector(
+      '[data-handle="segment:leftUpperArm"]',
+    )!;
+    for (const [pointerId, from, to] of [
+      [12, [580, 240], [520, 300]],
+      [13, [520, 300], [470, 340]],
+    ] as const) {
+      fireEvent.pointerDown(target, {
+        pointerId,
+        pointerType: 'touch',
+        button: 0,
+        clientX: from[0],
+        clientY: from[1],
+      });
+      fireEvent.pointerMove(svg, {
+        pointerId,
+        pointerType: 'touch',
+        clientX: to[0],
+        clientY: to[1],
+      });
+      fireEvent.pointerUp(svg, {
+        pointerId,
+        pointerType: 'touch',
+        button: 0,
+        clientX: to[0],
+        clientY: to[1],
+      });
+    }
+
+    expect(callbacks.onCommitPose).toHaveBeenCalledTimes(2);
+  });
 
   it('cancels an active drag with Escape', () => {
     const { container, callbacks } = renderEditor();

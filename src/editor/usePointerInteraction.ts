@@ -28,6 +28,7 @@ interface PointerInteractionOptions {
 
 interface DragState {
   pointerId: number;
+  captureTarget: SVGSVGElement;
   handle: HandleDefinition;
   startPose: PoseState;
   startPoint: Point;
@@ -101,7 +102,10 @@ function calculatePose(
       dx: point.x - drag.startPoint.x,
       dy: point.y - drag.startPoint.y,
     };
-  } else if (drag.handle.id === 'torsoRotation') {
+  } else if (
+    drag.handle.id === 'torsoRotation' ||
+    drag.handle.id === 'torsoSurface'
+  ) {
     const pivot = rotationPivot(drag).point;
     command = {
       type: 'rotateTorso',
@@ -220,9 +224,16 @@ export function usePointerInteraction(options: PointerInteractionOptions) {
   }, []);
 
   const cancel = useCallback(() => {
-    if (!dragRef.current) return;
+    const drag = dragRef.current;
+    if (!drag) return;
     clearFrame();
     dragRef.current = null;
+    if (
+      !drag.captureTarget.hasPointerCapture ||
+      drag.captureTarget.hasPointerCapture(drag.pointerId)
+    ) {
+      drag.captureTarget.releasePointerCapture?.(drag.pointerId);
+    }
     setDragStartPose(null);
     setIkTarget(null);
     setStatus(null);
@@ -256,6 +267,7 @@ export function usePointerInteraction(options: PointerInteractionOptions) {
       event.currentTarget.setPointerCapture?.(event.pointerId);
       dragRef.current = {
         pointerId: event.pointerId,
+        captureTarget: event.currentTarget,
         handle,
         startPose: options.pose,
         startPoint: point,
@@ -302,16 +314,22 @@ export function usePointerInteraction(options: PointerInteractionOptions) {
       setDragStartPose(null);
       setIkTarget(null);
       setStatus(null);
+      setFeedback(inactiveFeedback);
+      options.onPreviewPose(null);
+      options.onConstraintFeedback(inactiveFeedback);
       if (completed?.moved) {
         options.onCommitPose(completed.latestPose, {
           source: 'pointer',
           label: completed.handle.label,
           selectedPart: completed.handle.selectedPart,
         });
-      } else {
-        options.onPreviewPose(null);
       }
-      event.currentTarget.releasePointerCapture?.(event.pointerId);
+      if (
+        !completed?.captureTarget.hasPointerCapture ||
+        completed.captureTarget.hasPointerCapture(event.pointerId)
+      ) {
+        completed?.captureTarget.releasePointerCapture?.(event.pointerId);
+      }
     },
     [clearFrame, options, publish],
   );

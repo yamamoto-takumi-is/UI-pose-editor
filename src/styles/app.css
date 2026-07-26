@@ -68,7 +68,7 @@ p {
 
 .app-shell {
   min-height: 100vh;
-  padding: clamp(1rem, 2.4vw, 2.5rem);
+  padding: clamp(0.65rem, 1.5vw, 1.5rem);
   background:
     linear-gradient(90deg, rgb(31 41 55 / 5%) 1px, transparent 1px),
     linear-gradient(rgb(31 41 55 / 5%) 1px, transparent 1px), #edf1f4;
@@ -77,10 +77,10 @@ p {
 
 .product-header {
   display: grid;
-  grid-template-columns: minmax(17rem, 0.65fr) minmax(34rem, 1.35fr);
-  gap: 1rem;
+  grid-template-columns: minmax(15rem, 0.55fr) minmax(34rem, 1.45fr);
+  gap: 0.7rem;
   max-width: 1600px;
-  margin: 0 auto 1rem;
+  margin: 0 auto 0.7rem;
   align-items: end;
 }
 
@@ -95,7 +95,7 @@ p {
 
 h1 {
   margin-bottom: 0.35rem;
-  font-size: clamp(2.35rem, 5vw, 5.5rem);
+  font-size: clamp(2rem, 4vw, 4.25rem);
   line-height: 0.88;
   letter-spacing: -0.06em;
 }
@@ -122,7 +122,7 @@ h1 {
 .editor-card,
 .preview-card,
 .input-card {
-  padding: 1rem;
+  padding: 0.75rem;
 }
 
 .toolbar-card [role='toolbar'] {
@@ -130,6 +130,11 @@ h1 {
   flex-wrap: wrap;
   gap: 0.45rem;
   align-items: center;
+}
+
+.toolbar-card button {
+  min-height: 2.25rem;
+  padding: 0.42rem 0.55rem;
 }
 
 .toolbar-card [role='group'] {
@@ -156,14 +161,14 @@ h1 {
 
 .workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(18rem, 0.55fr) minmax(
-      22rem,
-      0.9fr
-    );
+  grid-template-columns:
+    minmax(12rem, 0.48fr)
+    minmax(27rem, 1.2fr)
+    minmax(19rem, 0.82fr);
   grid-template-areas:
-    'editor preview sketch'
-    'editor preview llm';
-  gap: 1rem;
+    'preview editor sketch'
+    'preview editor llm';
+  gap: 0.7rem;
   max-width: 1600px;
   margin: 0 auto;
   align-items: start;
@@ -225,7 +230,7 @@ h1 {
 .finished-pose {
   display: block;
   width: 100%;
-  max-height: 20rem;
+  max-height: 13rem;
   border: 1px solid #c4ccd5;
   border-radius: 0.55rem;
 }
@@ -316,7 +321,7 @@ h1 {
   margin: 0;
 }
 
-[role='dialog'] {
+[role='dialog']:not(.tutorial-dialog) {
   position: fixed;
   z-index: 30;
   inset: 50% auto auto 50%;
@@ -363,31 +368,43 @@ h1 {
 }
 
 @media (max-width: 1240px) {
+  .workspace {
+    grid-template-columns: minmax(11rem, 0.45fr) minmax(25rem, 1.2fr) minmax(
+        18rem,
+        0.8fr
+      );
+    grid-template-areas:
+      'preview editor sketch'
+      'preview editor llm';
+  }
+}
+
+@media (max-width: 980px) {
   .product-header {
     grid-template-columns: 1fr;
   }
 
   .workspace {
-    grid-template-columns: minmax(0, 1.35fr) minmax(20rem, 0.8fr);
+    grid-template-columns: minmax(11rem, 0.42fr) minmax(0, 1fr);
     grid-template-areas:
-      'editor preview'
-      'editor sketch'
-      'editor llm';
-  }
-}
-
-@media (max-width: 900px) {
-  .workspace {
-    grid-template-columns: 1fr;
-    grid-template-areas:
-      'editor'
-      'preview'
-      'sketch'
-      'llm';
+      'preview editor'
+      'sketch editor'
+      'llm editor';
   }
 
   .candidate-dock > section {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .workspace {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      'preview'
+      'editor'
+      'sketch'
+      'llm';
   }
 }
 

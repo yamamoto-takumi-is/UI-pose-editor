@@ -9,6 +9,7 @@ import type {
 
 export type HandleId =
   | 'torso'
+  | 'torsoSurface'
   | 'torsoRotation'
   | `joint:${JointId}`
   | `segment:${BodySegmentId}`
@@ -104,6 +105,13 @@ export const torsoRotationHandle: HandleDefinition = {
   selectedPart: 'wholeBody',
 };
 
+export const torsoSurfaceHandle: HandleDefinition = {
+  id: 'torsoSurface',
+  label: '胴体面をドラッグして回転',
+  selection: { kind: 'torso' },
+  selectedPart: 'wholeBody',
+};
+
 export function selectionPart(selection: EditorSelection): BodyPartId {
   switch (selection.kind) {
     case 'torso':
@@ -119,6 +127,7 @@ export function selectionPart(selection: EditorSelection): BodyPartId {
 
 export function handleFromId(id: string): HandleDefinition | null {
   if (id === 'torso') return torsoHandle;
+  if (id === 'torsoSurface') return torsoSurfaceHandle;
   if (id === 'torsoRotation') return torsoRotationHandle;
   const [kind, value] = id.split(':');
   if (kind === 'joint' && jointIds.includes(value as JointId)) {

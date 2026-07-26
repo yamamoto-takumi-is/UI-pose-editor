@@ -9,6 +9,8 @@ import { DEFAULT_DIMENSIONS } from './dimensions';
 import { addPoints, rotatePoint, vectorAt } from './math';
 import { createStandingPose } from './standingPose';
 
+const SHOULDER_ANCHOR_DROP_RATIO = 0.08;
+
 function safeDimensions(value: CharacterDimensions): CharacterDimensions {
   const fallback = DEFAULT_DIMENSIONS;
   const safe = (candidate: number, defaultValue: number) =>
@@ -75,9 +77,18 @@ export function computeJointPositions(
     vectorAt(headAngle + Math.PI, d.neckLength + d.headRadius),
   );
 
-  // A person's left side appears on screen-right in a front view.
-  points.leftShoulder = points.torsoTopRight;
-  points.rightShoulder = points.torsoTopLeft;
+  // A person's left side appears on screen-right in a front view. Keep the
+  // anchors on the torso sides, slightly below its square top corners.
+  const shoulderY =
+    -d.torsoHeight / 2 + d.torsoHeight * SHOULDER_ANCHOR_DROP_RATIO;
+  points.leftShoulder = localToWorld({
+    x: d.torsoWidth / 2,
+    y: shoulderY,
+  });
+  points.rightShoulder = localToWorld({
+    x: -d.torsoWidth / 2,
+    y: shoulderY,
+  });
   const leftUpperArm = rotation + joint('leftShoulder');
   const rightUpperArm = rotation + joint('rightShoulder');
   const leftForearm = leftUpperArm + joint('leftElbow');

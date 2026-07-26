@@ -83,3 +83,48 @@ export const continuousStroke: readonly Stroke[] = [
     { x: 225, y: 360 },
   ]),
 ];
+
+export const asymmetricFullBodyStrokes: readonly Stroke[] = [
+  stroke(
+    'head-asymmetric',
+    circle.map((point) => ({ x: point.x - 18, y: point.y })),
+  ),
+  stroke('torso-asymmetric', [
+    { x: 148, y: 102 },
+    { x: 212, y: 96 },
+    { x: 220, y: 232 },
+    { x: 142, y: 228 },
+    { x: 148, y: 102 },
+  ]),
+  stroke('person-right-arm-raised', [
+    { x: 148, y: 108 },
+    { x: 104, y: 82 },
+    { x: 58, y: 42 },
+  ]),
+  stroke('person-left-arm-lowered', [
+    { x: 212, y: 106 },
+    { x: 256, y: 162 },
+    { x: 302, y: 194 },
+  ]),
+  stroke('person-right-leg-forward', [
+    { x: 154, y: 228 },
+    { x: 112, y: 286 },
+    { x: 70, y: 322 },
+  ]),
+  stroke('person-left-leg-back', [
+    { x: 205, y: 231 },
+    { x: 234, y: 304 },
+    { x: 276, y: 388 },
+  ]),
+];
+
+export const detachedArmStrokes: readonly Stroke[] =
+  asymmetricFullBodyStrokes.map((item) =>
+    item.id === 'person-right-arm-raised'
+      ? stroke(item.id, [
+          { x: 118, y: 102 },
+          { x: 91, y: 76 },
+          { x: 58, y: 42 },
+        ])
+      : item,
+  );

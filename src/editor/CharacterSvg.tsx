@@ -22,6 +22,8 @@ export function CharacterSvg({
   ghost = false,
 }: CharacterSvgProps) {
   const highlighted = new Set(highlightedParts);
+  const isHighlighted = (part: BodyPartId) =>
+    highlighted.has('wholeBody') || highlighted.has(part);
   const p = positions.points;
   const headRadius = Math.max(
     12,
@@ -37,7 +39,7 @@ export function CharacterSvg({
     >
       <polygon
         data-part="torso"
-        className={highlighted.has('torso') ? 'highlighted' : undefined}
+        className={isHighlighted('torso') ? 'highlighted' : undefined}
         points={pointsAttribute(positions, [
           'torsoTopLeft',
           'torsoTopRight',
@@ -51,14 +53,14 @@ export function CharacterSvg({
         y1={p.neckBase.y}
         x2={p.headCenter.x}
         y2={p.headCenter.y}
-        className={highlighted.has('neck') ? 'highlighted' : undefined}
+        className={isHighlighted('neck') ? 'highlighted' : undefined}
       />
       <circle
         data-part="head"
         cx={p.headCenter.x}
         cy={p.headCenter.y}
         r={headRadius}
-        className={highlighted.has('head') ? 'highlighted' : undefined}
+        className={isHighlighted('head') ? 'highlighted' : undefined}
       />
       {characterSegments.map(({ id, from, to }) => (
         <line
@@ -68,7 +70,12 @@ export function CharacterSvg({
           y1={p[from].y}
           x2={p[to].x}
           y2={p[to].y}
-          className={highlighted.has(id) ? 'highlighted' : undefined}
+          className={[
+            id.includes('Arm') ? 'armSegment' : '',
+            isHighlighted(id) ? 'highlighted' : '',
+          ]
+            .filter(Boolean)
+            .join(' ')}
         />
       ))}
     </g>

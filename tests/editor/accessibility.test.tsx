@@ -40,6 +40,9 @@ describe('PoseEditor accessibility', () => {
       expect(handle).toHaveAttribute('tabindex', '0');
       expect(handle).toHaveAccessibleName();
     });
+    expect(
+      document.querySelector('[data-handle="torsoSurface"]'),
+    ).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('exposes selection through aria-pressed and follows DOM tab order', () => {

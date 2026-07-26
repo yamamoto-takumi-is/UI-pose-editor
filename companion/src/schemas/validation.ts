@@ -150,8 +150,8 @@ function parseCommand(value: unknown): PoseCommand {
 }
 
 export function parseSubmittedCandidates(value: unknown): SubmittedCandidate[] {
-  if (!Array.isArray(value) || value.length < 1 || value.length > 3) {
-    throw new InputValidationError('Submit between one and three candidates.');
+  if (!Array.isArray(value) || value.length !== 3) {
+    throw new InputValidationError('Submit exactly three candidates.');
   }
   return value.map((candidate) => {
     if (
@@ -161,6 +161,7 @@ export function parseSubmittedCandidates(value: unknown): SubmittedCandidate[] {
       candidate.label.trim().length === 0 ||
       candidate.label.length > 80 ||
       typeof candidate.description !== 'string' ||
+      candidate.description.trim().length === 0 ||
       candidate.description.length > 500 ||
       !Array.isArray(candidate.commands) ||
       candidate.commands.length < 1 ||

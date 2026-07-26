@@ -1,4 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-  <rect width="64" height="64" fill="#f1eadb"/>
-  <path d="M0 10h64M0 34h64M9 0v64M47 0v64" stroke="#d8cdb8" stroke-width="1" opacity=".55"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+  <defs>
+    <linearGradient id="paper-base" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fbf6e9"/>
+      <stop offset=".52" stop-color="#eee4d0"/>
+      <stop offset="1" stop-color="#e1d2b7"/>
+    </linearGradient>
+    <filter id="paper-grain" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency=".62" numOctaves="4" seed="23" result="noise"/>
+      <feColorMatrix in="noise" type="saturate" values="0" result="mono"/>
+      <feComponentTransfer in="mono" result="soft-noise">
+        <feFuncA type="table" tableValues="0 .16"/>
+      </feComponentTransfer>
+      <feBlend in="SourceGraphic" in2="soft-noise" mode="multiply"/>
+    </filter>
+  </defs>
+  <rect width="160" height="160" fill="url(#paper-base)"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M-8 18C28 11 53 25 91 17s57-4 78 1M-8 67c32-9 60 8 94-1s59-7 83 0M-8 119c38-8 65 7 101-2s53-4 76 2" stroke="#c9b895" stroke-width="1.3" opacity=".38"/>
+    <path d="M21-8c-4 34 5 58-1 91s2 57-3 86M103-8c5 31-5 54 1 87s-2 59 4 90" stroke="#fffdf7" stroke-width="1.5" opacity=".48"/>
+    <path d="m17 38 18-3m47 9 23 2m20-26 12-2M48 92l17-2m51 19 26 1M14 143l24-3m43 4 13 2" stroke="#9d8968" stroke-width=".8" opacity=".35"/>
+  </g>
+  <rect width="160" height="160" fill="#8d7755" opacity=".1" filter="url(#paper-grain)"/>
+  <rect x=".75" y=".75" width="158.5" height="158.5" fill="none" stroke="#bca985" stroke-width="1.5" opacity=".42"/>
 </svg>

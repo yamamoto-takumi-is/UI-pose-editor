@@ -14,20 +14,46 @@ export interface StrokeCapture {
   clear(): void;
 }
 
+export function mapClientPointToViewBox(
+  client: Point,
+  bounds: Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>,
+  viewBox: Pick<DOMRect, 'x' | 'y' | 'width' | 'height'>,
+): Point {
+  const renderedScale = Math.min(
+    Math.max(1, bounds.width) / viewBox.width,
+    Math.max(1, bounds.height) / viewBox.height,
+  );
+  const offsetX = (bounds.width - viewBox.width * renderedScale) / 2;
+  const offsetY = (bounds.height - viewBox.height * renderedScale) / 2;
+  return {
+    x: (client.x - bounds.left - offsetX) / renderedScale + viewBox.x,
+    y: (client.y - bounds.top - offsetY) / renderedScale + viewBox.y,
+  };
+}
+
 function localPoint(event: React.PointerEvent<SVGSVGElement>): Point {
   const bounds = event.currentTarget.getBoundingClientRect();
-  const viewBox = event.currentTarget.viewBox?.baseVal ?? {
-    x: 0,
-    y: 0,
-    width: 360,
-    height: 420,
-  };
-  const scaleX = viewBox.width / Math.max(1, bounds.width);
-  const scaleY = viewBox.height / Math.max(1, bounds.height);
-  return {
-    x: (event.clientX - bounds.left) * scaleX + viewBox.x,
-    y: (event.clientY - bounds.top) * scaleY + viewBox.y,
-  };
+  const svgViewBox = event.currentTarget.viewBox?.baseVal;
+  const viewBox =
+    svgViewBox &&
+    Number.isFinite(svgViewBox.width) &&
+    Number.isFinite(svgViewBox.height) &&
+    svgViewBox.width > 0 &&
+    svgViewBox.height > 0
+      ? svgViewBox
+      : {
+          x: 0,
+          y: 0,
+          width: 360,
+          height: 420,
+        };
+  // The SVG uses the default xMidYMid meet behavior. Use the same uniform
+  // scale and letterbox offsets so recognition sees the point that was drawn.
+  return mapClientPointToViewBox(
+    { x: event.clientX, y: event.clientY },
+    bounds,
+    viewBox,
+  );
 }
 
 export function useStrokeCapture(minimumPointDistance = 2.5): StrokeCapture {

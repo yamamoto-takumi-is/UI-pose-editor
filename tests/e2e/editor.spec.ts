@@ -42,6 +42,44 @@ async function drawStroke(
   await page.mouse.up();
 }
 
+async function dragSegmentFromNearLine(
+  page: Page,
+  handleId: string,
+  delta: { x: number; y: number },
+) {
+  const svg = page.getByTestId('pose-editor');
+  const svgBox = await svg.boundingBox();
+  const line = page.locator(`[data-handle="${handleId}"] .hitLine`);
+  const attributes = await line.evaluate((element) => ({
+    x1: Number(element.getAttribute('x1')),
+    y1: Number(element.getAttribute('y1')),
+    x2: Number(element.getAttribute('x2')),
+    y2: Number(element.getAttribute('y2')),
+  }));
+  expect(svgBox).not.toBeNull();
+  if (!svgBox) return;
+
+  const scaleX = svgBox.width / 800;
+  const scaleY = svgBox.height / 800;
+  const dx = attributes.x2 - attributes.x1;
+  const dy = attributes.y2 - attributes.y1;
+  const length = Math.max(1, Math.hypot(dx, dy));
+  const start = {
+    x:
+      svgBox.x +
+      ((attributes.x1 + attributes.x2) / 2) * scaleX +
+      (-dy / length) * 8,
+    y:
+      svgBox.y +
+      ((attributes.y1 + attributes.y2) / 2) * scaleY +
+      (dx / length) * 8,
+  };
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(start.x + delta.x, start.y + delta.y, { steps: 4 });
+  await page.mouse.up();
+}
+
 test('supports keyboard editing, history save, reset, and optional tutorial', async ({
   page,
 }) => {
@@ -54,6 +92,10 @@ test('supports keyboard editing, history save, reset, and optional tutorial', as
     page.getByText('Codex Companion未接続', { exact: false }).first(),
   ).toBeVisible();
   await page.getByRole('button', { name: '記録しない' }).click();
+  await page.screenshot({
+    path: 'report/figures/ui-overview-1440.png',
+    fullPage: true,
+  });
 
   const torsoHandle = page.locator('[data-handle="torso"]');
   await torsoHandle.focus();
@@ -67,6 +109,18 @@ test('supports keyboard editing, history save, reset, and optional tutorial', as
   await expect(
     page.getByRole('dialog', { name: '操作チュートリアル' }),
   ).toBeVisible();
+  await expect(page.locator('[data-tutorial-spotlight]')).toBeVisible();
+  await expect(page.locator('.tutorial-layer')).toHaveAttribute(
+    'data-target',
+    'editor',
+  );
+  await expect(page.locator('.tutorial-cursor')).toHaveCount(0);
+  await page.getByRole('button', { name: '次へ' }).click();
+  await page.getByRole('button', { name: '次へ' }).click();
+  await expect(page.locator('.tutorial-layer')).toHaveAttribute(
+    'data-target',
+    'llm',
+  );
   await page.getByRole('button', { name: 'スキップ' }).click();
 
   await torsoHandle.focus();
@@ -182,6 +236,15 @@ test('recognizes a full-body sketch and offers candidates before applying', asyn
 
   await page.getByRole('button', { name: '認識する' }).click();
   await expect(page.getByRole('article').first()).toBeVisible();
+  for (const anchorId of [
+    'neck-anchor',
+    'leftArm-anchor',
+    'rightArm-anchor',
+    'leftLeg-anchor',
+    'rightLeg-anchor',
+  ]) {
+    await expect(page.locator(`[data-overlay-id="${anchorId}"]`)).toBeVisible();
+  }
   await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
   await page
     .getByRole('article')
@@ -189,6 +252,48 @@ test('recognizes a full-body sketch and offers candidates before applying', asyn
     .getByRole('button', { name: '適用' })
     .click();
   await expect(page.getByRole('button', { name: 'Undo' })).toBeEnabled();
+});
+
+test('can drag the same selected arm segment twice from its wide hit area', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: '記録しない' }).click();
+
+  const visibleArm = page.locator('[data-part="leftUpperArm"]');
+  await dragSegmentFromNearLine(page, 'segment:leftUpperArm', {
+    x: -28,
+    y: 20,
+  });
+  const afterFirst = await visibleArm.evaluate((element) => ({
+    x2: element.getAttribute('x2'),
+    y2: element.getAttribute('y2'),
+  }));
+  await expect(
+    page.locator('[data-handle="segment:leftUpperArm"]'),
+  ).toHaveAttribute('data-selected', 'true');
+  const selectedHitWidth = await page
+    .locator('[data-handle="segment:leftUpperArm"] .hitLine')
+    .evaluate((element) =>
+      Number.parseFloat(getComputedStyle(element).strokeWidth),
+    );
+  expect(selectedHitWidth).toBeGreaterThanOrEqual(40);
+
+  await dragSegmentFromNearLine(page, 'segment:leftUpperArm', {
+    x: 22,
+    y: -26,
+  });
+  const afterSecond = await visibleArm.evaluate((element) => ({
+    x2: element.getAttribute('x2'),
+    y2: element.getAttribute('y2'),
+  }));
+
+  expect(afterSecond).not.toEqual(afterFirst);
+  const undo = page.getByRole('button', { name: 'Undo' });
+  await undo.click();
+  await expect(undo).toBeEnabled();
+  await undo.click();
+  await expect(undo).toBeDisabled();
 });
 
 test('exports PNG and JPEG and remains usable at a 200-percent equivalent viewport', async ({
@@ -210,4 +315,59 @@ test('exports PNG and JPEG and remains usable at a 200-percent equivalent viewpo
   const jpeg = page.waitForEvent('download');
   await page.getByRole('button', { name: 'JPEG保存' }).click();
   await expect((await jpeg).suggestedFilename()).toBe('pose-canvas.jpeg');
+});
+
+test('keeps the compact preview-editor-sketch layout at 1024 pixels', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto('/');
+  await page.getByRole('button', { name: '記録しない' }).click();
+
+  const preview = page.locator('.preview-card');
+  const editor = page.locator('[data-tutorial-target="editor"]');
+  const sketch = page.locator('[data-tutorial-target="sketch"]');
+  const llm = page.locator('[data-tutorial-target="llm"]');
+
+  await expect(preview).toBeVisible();
+  await expect(editor).toBeVisible();
+  await expect(sketch).toBeVisible();
+  await expect(llm).toBeVisible();
+  const previewArms = preview.locator('[data-preview-arm]');
+  await expect(previewArms).toHaveCount(4);
+  for (const arm of await previewArms.all()) {
+    await expect(arm).toHaveAttribute('fill', 'url(#paper-pattern)');
+  }
+  await expect(preview.locator('[data-preview-background]')).toHaveAttribute(
+    'fill',
+    '#eef1ed',
+  );
+
+  const [previewBox, editorBox, sketchBox, llmBox] = await Promise.all([
+    preview.boundingBox(),
+    editor.boundingBox(),
+    sketch.boundingBox(),
+    llm.boundingBox(),
+  ]);
+  expect(previewBox).not.toBeNull();
+  expect(editorBox).not.toBeNull();
+  expect(sketchBox).not.toBeNull();
+  expect(llmBox).not.toBeNull();
+  if (!previewBox || !editorBox || !sketchBox || !llmBox) return;
+
+  expect(previewBox.x).toBeLessThan(editorBox.x);
+  expect(editorBox.x).toBeLessThan(sketchBox.x);
+  expect(llmBox.x).toBeCloseTo(sketchBox.x, 0);
+  expect(llmBox.y).toBeGreaterThan(sketchBox.y);
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth <=
+        document.documentElement.clientWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({
+    path: 'report/figures/ui-overview-1024.png',
+    fullPage: true,
+  });
 });
