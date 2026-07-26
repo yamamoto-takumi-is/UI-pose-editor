@@ -1,0 +1,11 @@
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+*.log
+.env
+.env.local
+companion/node_modules/
+companion/dist/
+companion/dist-server/

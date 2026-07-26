@@ -1,0 +1,403 @@
+:root {
+  font-family:
+    Inter,
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+  color: #1f2937;
+  background: #edf1f4;
+  font-synthesis: none;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  min-height: 2.5rem;
+  border: 1px solid #1f2937;
+  border-radius: 0.35rem;
+  padding: 0.5rem 0.8rem;
+  color: #1f2937;
+  background: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  color: #fff;
+  background: #1f2937;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid #005fcc;
+  outline-offset: 3px;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin-top: 0;
+}
+
+.app-shell {
+  min-height: 100vh;
+  padding: clamp(1rem, 2.4vw, 2.5rem);
+  background:
+    linear-gradient(90deg, rgb(31 41 55 / 5%) 1px, transparent 1px),
+    linear-gradient(rgb(31 41 55 / 5%) 1px, transparent 1px), #edf1f4;
+  background-size: 32px 32px;
+}
+
+.product-header {
+  display: grid;
+  grid-template-columns: minmax(17rem, 0.65fr) minmax(34rem, 1.35fr);
+  gap: 1rem;
+  max-width: 1600px;
+  margin: 0 auto 1rem;
+  align-items: end;
+}
+
+.eyebrow,
+.section-number {
+  margin-bottom: 0.35rem;
+  color: #005fcc;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+}
+
+h1 {
+  margin-bottom: 0.35rem;
+  font-size: clamp(2.35rem, 5vw, 5.5rem);
+  line-height: 0.88;
+  letter-spacing: -0.06em;
+}
+
+.product-intro {
+  max-width: 36rem;
+  margin-bottom: 0;
+  color: #52606d;
+}
+
+.toolbar-card,
+.editor-card,
+.preview-card,
+.input-card,
+.candidate-dock,
+.consent-card {
+  border: 1px solid #9ba8b6;
+  border-radius: 0.8rem;
+  background: rgb(255 255 255 / 94%);
+  box-shadow: 0 12px 30px rgb(31 41 55 / 8%);
+}
+
+.toolbar-card,
+.editor-card,
+.preview-card,
+.input-card {
+  padding: 1rem;
+}
+
+.toolbar-card [role='toolbar'] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.toolbar-card [role='group'] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem;
+  border: 1px solid #c4ccd5;
+  border-radius: 0.45rem;
+}
+
+.toolbar-card output {
+  min-width: 3.6rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.export-status {
+  min-height: 1.25rem;
+  margin: 0.55rem 0 0;
+  color: #52606d;
+  font-size: 0.8rem;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(18rem, 0.55fr) minmax(
+      22rem,
+      0.9fr
+    );
+  grid-template-areas:
+    'editor preview sketch'
+    'editor preview llm';
+  gap: 1rem;
+  max-width: 1600px;
+  margin: 0 auto;
+  align-items: start;
+}
+
+.editor-card {
+  grid-area: editor;
+}
+
+.side-column {
+  grid-area: preview;
+}
+
+.sketch-card {
+  grid-area: sketch;
+}
+
+.llm-card {
+  grid-area: llm;
+}
+
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.8rem;
+  align-items: flex-start;
+}
+
+.section-heading.compact {
+  align-items: center;
+}
+
+.section-heading h2 {
+  margin-bottom: 0;
+  font-size: clamp(1.2rem, 2vw, 1.75rem);
+  line-height: 1;
+}
+
+.mode-chip {
+  flex: none;
+  border: 1px solid #52606d;
+  border-radius: 999px;
+  padding: 0.35rem 0.65rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.constraint-toggle {
+  display: inline-flex;
+  gap: 0.45rem;
+  margin-top: 0.65rem;
+  align-items: center;
+  color: #52606d;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.finished-pose {
+  display: block;
+  width: 100%;
+  max-height: 20rem;
+  border: 1px solid #c4ccd5;
+  border-radius: 0.55rem;
+}
+
+[aria-label='完成プレビュー'] fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0.75rem 0;
+  border: 0;
+  padding: 0;
+}
+
+[aria-label='完成プレビュー'] label {
+  display: inline-flex;
+  gap: 0.3rem;
+  align-items: center;
+}
+
+[aria-label='保存した姿勢'] {
+  border-top: 1px solid #c4ccd5;
+  padding-top: 0.8rem;
+}
+
+[aria-label='保存した姿勢'] [role='list'] {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+[aria-label='保存した姿勢'] [role='listitem'] {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.35rem;
+}
+
+[aria-label='保存した姿勢'] img {
+  width: 100%;
+  border-radius: 0.25rem;
+}
+
+.candidate-dock {
+  position: sticky;
+  z-index: 10;
+  bottom: 1rem;
+  max-width: 1200px;
+  margin: 1rem auto 0;
+  padding: 0.75rem;
+}
+
+.candidate-dock > section {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr) auto;
+  gap: 0.65rem;
+}
+
+.candidate-dock article {
+  border: 1px solid #9ba8b6;
+  border-radius: 0.55rem;
+  padding: 0.75rem;
+  background: #fff;
+}
+
+.candidate-dock article:focus,
+.candidate-dock article:hover {
+  border-color: #005fcc;
+  box-shadow: inset 0 0 0 2px #005fcc;
+}
+
+.consent-card {
+  max-width: 1600px;
+  margin: 1rem auto 0;
+  padding: 0.8rem 1rem;
+  border-left: 5px solid #005fcc;
+}
+
+.consent-card form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.consent-card p {
+  flex: 1 1 28rem;
+  margin: 0;
+}
+
+[role='dialog'] {
+  position: fixed;
+  z-index: 30;
+  inset: 50% auto auto 50%;
+  width: min(34rem, calc(100vw - 2rem));
+  transform: translate(-50%, -50%);
+  border: 2px solid #1f2937;
+  border-radius: 0.8rem;
+  padding: 1.5rem;
+  background: #fff;
+  box-shadow: 0 0 0 100vmax rgb(31 41 55 / 65%);
+}
+
+[aria-label='操作チュートリアル']::before {
+  content: '';
+  display: block;
+  width: 4rem;
+  height: 0.35rem;
+  margin-bottom: 1rem;
+  background: #005fcc;
+}
+
+.tutorial-cursor,
+.tutorial-cursor-static {
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 3px solid #a23b00;
+  border-radius: 50%;
+}
+
+.tutorial-cursor {
+  animation: cursor-demo 1.8s ease-in-out infinite alternate;
+}
+
+.fatal-error {
+  max-width: 42rem;
+  margin: 10vh auto;
+  padding: 2rem;
+}
+
+@keyframes cursor-demo {
+  to {
+    transform: translateX(9rem);
+  }
+}
+
+@media (max-width: 1240px) {
+  .product-header {
+    grid-template-columns: 1fr;
+  }
+
+  .workspace {
+    grid-template-columns: minmax(0, 1.35fr) minmax(20rem, 0.8fr);
+    grid-template-areas:
+      'editor preview'
+      'editor sketch'
+      'editor llm';
+  }
+}
+
+@media (max-width: 900px) {
+  .workspace {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      'editor'
+      'preview'
+      'sketch'
+      'llm';
+  }
+
+  .candidate-dock > section {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

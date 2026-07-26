@@ -1,0 +1,175 @@
+.panel {
+  display: grid;
+  gap: 0.75rem;
+  color: #1f2937;
+}
+
+.header {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.header h3,
+.candidate h4 {
+  margin: 0;
+}
+
+.eyebrow {
+  margin: 0 0 0.2rem;
+  color: #005fcc;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.canvasFrame {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #aeb7c4;
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  min-height: 320px;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.instruction {
+  position: absolute;
+  z-index: 1;
+  top: 0.7rem;
+  left: 0;
+  width: 100%;
+  margin: 0;
+  padding: 0 1rem;
+  color: #4b5563;
+  text-align: center;
+  pointer-events: none;
+}
+
+.guide,
+.guideFaded {
+  fill: none;
+  stroke: #aeb7c4;
+  stroke-width: 3;
+  stroke-dasharray: 6 6;
+}
+
+.guide {
+  opacity: 0.38;
+}
+
+.guideFaded {
+  opacity: 0.12;
+}
+
+.strokes {
+  fill: none;
+  stroke: #1f2937;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.overlay {
+  fill: none;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.overlay text {
+  fill: #111827;
+  stroke: #fff;
+  stroke-width: 3;
+  paint-order: stroke;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.overlayColor0 {
+  stroke: #005fcc;
+}
+.overlayColor1 {
+  stroke: #a23b00;
+}
+.overlayColor2 {
+  stroke: #007a5a;
+}
+.overlayColor3 {
+  stroke: #7c3aed;
+}
+.overlayColor4 {
+  stroke: #b45309;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.actions button,
+.candidate button {
+  min-height: 44px;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid #7b8797;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: #1f2937;
+  cursor: pointer;
+}
+
+.actions button:last-child,
+.candidate button {
+  border-color: #005fcc;
+  background: #005fcc;
+  color: #fff;
+}
+
+.actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+
+.candidates {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.candidate {
+  padding: 0.8rem;
+  border: 1px solid #cbd2dc;
+  border-radius: 0.65rem;
+  background: #fff;
+}
+
+.candidate p {
+  margin: 0.4rem 0;
+}
+
+.warnings,
+.resultWarnings {
+  color: #7c2d12;
+}
+
+.warnings {
+  margin: 0.5rem 0;
+  padding-left: 1.25rem;
+}
+
+.lowConfidence {
+  color: #8a2c0d;
+  font-weight: 700;
+}
+
+.resultWarnings p {
+  margin: 0.25rem 0;
+}

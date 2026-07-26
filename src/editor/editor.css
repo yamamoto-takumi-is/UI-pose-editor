@@ -1,0 +1,161 @@
+.poseEditor {
+  width: 100%;
+  min-width: 280px;
+  color: #1f2937;
+}
+
+.poseCanvas {
+  display: block;
+  width: 100%;
+  max-height: min(76vh, 800px);
+  aspect-ratio: 1;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  background: #f7f8fa;
+  touch-action: none;
+  user-select: none;
+}
+
+.poseCanvas:focus-visible {
+  outline: 3px solid #005fcc;
+  outline-offset: 3px;
+}
+
+.canvasBackground {
+  fill: #f7f8fa;
+}
+
+.character {
+  fill: #f7f8fa;
+  stroke: #1f2937;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 18;
+}
+
+.character polygon {
+  stroke-width: 8;
+}
+
+.character circle {
+  stroke-width: 7;
+}
+
+.character .highlighted {
+  stroke: #005fcc;
+  stroke-width: 25;
+}
+
+.character polygon.highlighted,
+.character circle.highlighted {
+  stroke-width: 12;
+}
+
+.poseGhost {
+  fill: none;
+  opacity: 0.42;
+  stroke: #64748b;
+  stroke-dasharray: 10 9;
+  stroke-linecap: round;
+  stroke-width: 8;
+}
+
+.visibleHandles {
+  fill: #fff;
+  stroke: #005fcc;
+  stroke-width: 4;
+  pointer-events: none;
+}
+
+.visibleHandles .rotationStem {
+  fill: none;
+  stroke-dasharray: 5 5;
+  stroke-width: 3;
+}
+
+.hitTargets {
+  fill: transparent;
+  stroke: transparent;
+}
+
+.hitArea {
+  pointer-events: all;
+}
+
+.hitLine {
+  fill: none;
+  pointer-events: stroke;
+  stroke-width: 40;
+}
+
+.handleGroup {
+  cursor: grab;
+  outline: none;
+}
+
+.handleGroup:active {
+  cursor: grabbing;
+}
+
+.handleGroup:focus-visible .hitArea,
+.handleGroup:focus-visible .hitLine,
+.handleGroup[data-selected] .hitArea,
+.handleGroup[data-selected] .hitLine {
+  stroke: #005fcc;
+  stroke-dasharray: 5 5;
+  stroke-width: 4;
+}
+
+.handleGroup:focus-visible .hitArea,
+.handleGroup[data-selected] .hitArea {
+  fill: rgb(0 95 204 / 10%);
+}
+
+.ikGuide {
+  fill: none;
+  stroke: #a23b00;
+  stroke-dasharray: 7 5;
+  stroke-width: 4;
+  pointer-events: none;
+}
+
+.editorStatus rect {
+  fill: rgb(255 255 255 / 92%);
+  stroke: #64748b;
+  stroke-width: 1;
+}
+
+.editorStatus text {
+  fill: #1f2937;
+  font:
+    600 16px system-ui,
+    sans-serif;
+}
+
+.constraintFeedback text {
+  fill: #8a3100;
+  font:
+    700 16px system-ui,
+    sans-serif;
+}
+
+.keyboardHelp {
+  margin: 0.5rem 0 0;
+  color: #475569;
+  font-size: 0.875rem;
+}
+
+.poseEditor[data-disabled] {
+  opacity: 0.58;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poseEditor *,
+  .poseEditor *::before,
+  .poseEditor *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.001ms !important;
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "pose-canvas-companion",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "vite build --config vite.config.ts",
+    "start": "node dist-server/server.js",
+    "smoke": "node tests/smoke.mjs"
+  }
+}

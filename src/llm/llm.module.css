@@ -1,0 +1,54 @@
+.panel {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.panel textarea {
+  box-sizing: border-box;
+  min-height: 7rem;
+  width: 100%;
+}
+
+.status,
+.connected,
+.unavailable,
+.message,
+.note {
+  margin: 0;
+}
+
+.connected {
+  color: #176b38;
+}
+
+.unavailable {
+  border-left: 0.25rem solid #a23b00;
+  padding: 0.75rem;
+}
+
+.unavailable code {
+  margin-inline: 0.35rem;
+}
+
+.counter {
+  justify-self: end;
+}
+
+.actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.message {
+  color: #8a2e00;
+}
+
+.note {
+  color: #4b5563;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel * {
+    scroll-behavior: auto;
+  }
+}

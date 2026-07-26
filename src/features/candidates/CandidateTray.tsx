@@ -1,0 +1,60 @@
+import type { BodyPartId, PoseCandidate } from '../../contracts';
+
+export interface CandidateTrayProps {
+  candidates: readonly PoseCandidate[];
+  onPreview(
+    pose: PoseCandidate['pose'] | null,
+    parts: readonly BodyPartId[],
+  ): void;
+  onApply(candidate: PoseCandidate): void;
+  onDismiss(): void;
+}
+
+export function CandidateTray({
+  candidates,
+  onPreview,
+  onApply,
+  onDismiss,
+}: CandidateTrayProps) {
+  const shown = candidates.slice(0, 3);
+  return (
+    <section aria-label="姿勢候補">
+      {shown.map((candidate) => (
+        <article
+          key={candidate.id}
+          tabIndex={0}
+          onMouseEnter={() => onPreview(candidate.pose, candidate.changedParts)}
+          onMouseLeave={() => onPreview(null, [])}
+          onFocus={() => onPreview(candidate.pose, candidate.changedParts)}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget))
+              onPreview(null, []);
+          }}
+        >
+          <p>
+            {candidate.source === 'sketch' ? 'スケッチ候補' : '自然言語候補'}
+          </p>
+          <h3>{candidate.label}</h3>
+          <p>{candidate.description}</p>
+          {candidate.warnings.map((warning) => (
+            <p role="alert" key={warning}>
+              ⚠ {warning}
+            </p>
+          ))}
+          <button type="button" onClick={() => onApply(candidate)}>
+            適用
+          </button>
+        </article>
+      ))}
+      <button
+        type="button"
+        onClick={() => {
+          onPreview(null, []);
+          onDismiss();
+        }}
+      >
+        閉じる
+      </button>
+    </section>
+  );
+}
