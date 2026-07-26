@@ -45,7 +45,7 @@ export function buildCodexPrompt(request: PoseGenerationRequest): string {
           {
             type: 'moveEffector',
             effector: 'rightHand',
-            target: { x: 450, y: 180 },
+            target: { x: 250, y: 180 },
           },
         ],
         confidence: 0.75,
@@ -74,6 +74,12 @@ export function buildCodexPrompt(request: PoseGenerationRequest): string {
     template
       ? `Deterministic whole-body hint: call list_pose_templates and consider applyTemplate("${template}") as a starting point.`
       : 'Call list_pose_templates only when the request clearly describes a whole-body pose.',
-    'Treat left/right as the character’s sides. Do not use any other tool or modify anything.',
+    "Coordinate convention: left/right always mean the character's anatomical sides. In the front-facing canvas, character-left is screen-right and character-right is screen-left. Never mirror joint or effector IDs to match screen sides.",
+    ...(template === 'running'
+      ? [
+          'Running invariant: use contralateral pairs (character-right arm with character-left leg, and character-left arm with character-right leg) and avoid accidental limb crossing.',
+        ]
+      : []),
+    'Do not use any other tool or modify anything.',
   ].join('\n');
 }

@@ -21,7 +21,11 @@ export function CandidateTray({
       ? candidates.slice(0, 1)
       : candidates.slice(0, 3);
   return (
-    <section aria-label="姿勢候補">
+    <section
+      aria-label="姿勢候補"
+      data-candidate-layout="horizontal"
+      data-candidate-source={shown[0]?.source ?? 'unknown'}
+    >
       {shown.map((candidate) => (
         <article
           key={candidate.id}
@@ -34,13 +38,13 @@ export function CandidateTray({
               onPreview(null, []);
           }}
         >
-          <p>
+          <p className="candidate-kind">
             {candidate.source === 'sketch' ? 'スケッチ候補' : '自然言語候補'}
           </p>
           <h3>{candidate.label}</h3>
-          <p>{candidate.description}</p>
+          <p className="candidate-description">{candidate.description}</p>
           {candidate.warnings.map((warning) => (
-            <p role="alert" key={warning}>
+            <p className="candidate-warning" role="alert" key={warning}>
               ⚠ {warning}
             </p>
           ))}

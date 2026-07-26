@@ -30,7 +30,10 @@ const defaultCore = poseCoreModule as unknown as PoseCore;
 export const POSE_TEMPLATES = [
   { id: 'standing', description: '正面を向いた基準の立位' },
   { id: 'clark', description: '胸を張り、片手を腰に添えた力強い立位' },
-  { id: 'running', description: '腕脚を前後に振った走行姿勢' },
+  {
+    id: 'running',
+    description: '人物の右腕と左脚、左腕と右脚を対にして前後へ振る走行姿勢',
+  },
   { id: 'shiko', description: '腰を落とし、両脚を大きく開いた四股姿勢' },
 ] as const;
 

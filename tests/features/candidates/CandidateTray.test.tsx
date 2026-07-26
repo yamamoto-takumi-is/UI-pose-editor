@@ -37,3 +37,33 @@ test('candidates preview on focus, apply explicitly, and clear on close', () => 
   expect(preview).toHaveBeenLastCalledWith(null, []);
   expect(dismiss).toHaveBeenCalled();
 });
+
+test('shows three natural-language candidates in one horizontal tray', () => {
+  const candidate = {
+    id: 'llm-1',
+    source: 'llm' as const,
+    label: '標準ランニング',
+    description: '人物の右腕と左脚を対にした候補です。',
+    pose: pose(),
+    changedParts: ['wholeBody' as const],
+    warnings: [],
+  };
+  render(
+    <CandidateTray
+      candidates={[
+        candidate,
+        { ...candidate, id: 'llm-2', label: '前傾ランニング' },
+        { ...candidate, id: 'llm-3', label: '腕振りランニング' },
+      ]}
+      onPreview={vi.fn()}
+      onApply={vi.fn()}
+      onDismiss={vi.fn()}
+    />,
+  );
+
+  expect(screen.getAllByRole('article')).toHaveLength(3);
+  expect(screen.getByRole('region', { name: '姿勢候補' })).toHaveAttribute(
+    'data-candidate-layout',
+    'horizontal',
+  );
+});

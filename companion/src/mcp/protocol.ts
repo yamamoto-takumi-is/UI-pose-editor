@@ -39,7 +39,7 @@ const toolDefinitions = [
   {
     name: 'submit_pose_candidates',
     description:
-      'Submit exactly three meaningfully different candidates expressed only as allowed PoseCommand arrays.',
+      "Submit exactly three meaningfully different candidates expressed only as allowed PoseCommand arrays. Left/right are the character's anatomical sides; in the front view character-left is screen-right.",
     inputSchema: SUBMIT_POSE_CANDIDATES_INPUT_SCHEMA,
   },
 ] as const;

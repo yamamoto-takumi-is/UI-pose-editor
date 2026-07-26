@@ -52,6 +52,7 @@ ngrokのWindows導入とauthtokenは公式の [Windows installation](https://ngr
 - 参加者が403になる：起動時の `-AllowedEmail` と、参加者がOAuthで選んだメールが完全一致しているか確認する。
 - 生成が遅い：診断用上限は最大300秒。候補生成中は重複要求を送らず、必要なら取消して再度1回だけ試す。
 - HTTP 502/504：画面のrequest ID、経過秒、終了コード、候補提出有無、診断要約と、起動した端末の`generation-failed` JSONを控える。`Invalid candidate`の場合はfield pathも控える。現版は完全なMCP schemaと正規例を公開するため、形式推測による再試行を抑制する。Bearer値、メール、token queryは自動で伏字になる。
+- 人物左右が逆に見える：人物左は正面表示の画面右、人物右は画面左である。候補は必ず横一列のcardで確認してから適用する。
 
 ## 4. 提出前にユーザーが行うこと
 

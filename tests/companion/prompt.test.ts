@@ -52,6 +52,11 @@ describe('fixed Codex generation prompt', () => {
     expect(
       example.candidates.every((candidate) => candidate.commands.length > 0),
     ).toBe(true);
+    const rightHandMove = example.candidates
+      .flatMap((candidate) => candidate.commands)
+      .find((command) => command.type === 'moveEffector') as
+      { target: { x: number; y: number } } | undefined;
+    expect(rightHandMove?.target.x).toBeLessThan(request.currentPose.torso.x);
     expect(() =>
       assertSubmitPoseCandidatesArguments(
         example as unknown as Record<string, unknown>,
@@ -65,5 +70,8 @@ describe('fixed Codex generation prompt', () => {
       prompt: '走っている全身ポーズ',
     });
     expect(prompt).toContain('applyTemplate("running")');
+    expect(prompt).toContain('character-left is screen-right');
+    expect(prompt).toContain('character-right arm with character-left leg');
+    expect(prompt).toContain('avoid accidental limb crossing');
   });
 });

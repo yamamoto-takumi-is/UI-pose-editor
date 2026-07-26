@@ -234,6 +234,43 @@ test('previews three fake Companion candidates and applies only on demand', asyn
   await page.getByLabel('作りたいポーズ').fill('力強く走っている形');
   await page.getByRole('button', { name: '候補を生成' }).click();
   await expect(page.getByRole('article')).toHaveCount(3);
+  await expect(
+    page.getByText(/生成に時間がかかったり意図と異なったり/),
+  ).toBeVisible();
+
+  const candidateDock = page.locator('.candidate-dock');
+  const candidateCards = candidateDock.getByRole('article');
+  const [dockBox, workspaceBox, previewBox, editorBox, cardBoxes] =
+    await Promise.all([
+      candidateDock.boundingBox(),
+      page.locator('.workspace').boundingBox(),
+      page.locator('.preview-card').boundingBox(),
+      page.locator('.editor-card').boundingBox(),
+      candidateCards.evaluateAll((cards) =>
+        cards.map((card) => {
+          const box = card.getBoundingClientRect();
+          return { x: box.x, y: box.y, width: box.width, height: box.height };
+        }),
+      ),
+    ]);
+  expect(dockBox).not.toBeNull();
+  expect(workspaceBox).not.toBeNull();
+  expect(previewBox).not.toBeNull();
+  expect(editorBox).not.toBeNull();
+  if (dockBox && workspaceBox && previewBox && editorBox) {
+    expect(dockBox.y + dockBox.height).toBeLessThanOrEqual(workspaceBox.y + 1);
+    expect(dockBox.y + dockBox.height).toBeLessThanOrEqual(previewBox.y + 1);
+    expect(dockBox.y + dockBox.height).toBeLessThanOrEqual(editorBox.y + 1);
+  }
+  expect(new Set(cardBoxes.map((box) => Math.round(box.y))).size).toBe(1);
+  expect(cardBoxes.every((box) => box.width >= 220)).toBe(true);
+  await expect(
+    candidateCards.first().locator('.candidate-description'),
+  ).toHaveCSS('-webkit-line-clamp', '2');
+  await page.screenshot({
+    path: 'report/figures/llm-candidates-horizontal.png',
+    fullPage: true,
+  });
 
   const undo = page.getByRole('button', { name: 'Undo' });
   await expect(undo).toBeDisabled();

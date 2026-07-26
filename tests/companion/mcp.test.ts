@@ -171,6 +171,9 @@ describe('restricted pose MCP tools', () => {
         },
       },
     });
+    expect(JSON.stringify(schema)).toContain(
+      "'left' appears on screen-right and 'right' appears on screen-left",
+    );
     expect(variants?.[5]).toMatchObject({
       properties: {
         templateId: {

@@ -185,3 +185,11 @@ Codex CLIを通常テストで実際に呼ばず、fake runnerを注入する。
 - promptへ公開schemaと一致する正規例を1つ示し、複数のwrapper形式を試行させない。
 - validation errorは`candidates[0].commands[1]...`のようなpath付きで返し、修正可能な診断にする。
 - 86.9秒・exit code 0・候補なしの502はtimeoutではなくschema拒否として扱い、単純な上限延長を修正策にしない。
+
+# 第6版 人物左右・信頼性表示
+
+- MCP schemaのjoint/effector説明へ、人物左＝正面表示の画面右、人物右＝画面左を明記する。
+- Codex promptにも同じ規約を重複明記し、screen sideに合わせてIDをmirrorしないよう指示する。
+- runningでは人物右腕＋人物左脚の対角運動と、意図しないlimb crossing回避を明示する。
+- canonical exampleの`rightHand` targetを画面左へ置き、説明との矛盾を解消する。
+- LLM欄には遅延・意図不一致の可能性と確認後適用を短い注意文で表示する。

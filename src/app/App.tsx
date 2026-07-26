@@ -475,6 +475,20 @@ export function App() {
         </div>
       </header>
 
+      {candidates.length > 0 ? (
+        <div className="candidate-dock">
+          <CandidateTray
+            candidates={candidates}
+            onPreview={previewCandidate}
+            onApply={applyCandidate}
+            onDismiss={() => {
+              setCandidates([]);
+              recorder.record('candidateDismissed');
+            }}
+          />
+        </div>
+      ) : null}
+
       <div className="workspace">
         <section
           className="editor-card"
@@ -621,20 +635,6 @@ export function App() {
           />
         </section>
       </div>
-
-      {candidates.length > 0 ? (
-        <div className="candidate-dock">
-          <CandidateTray
-            candidates={candidates}
-            onPreview={previewCandidate}
-            onApply={applyCandidate}
-            onDismiss={() => {
-              setCandidates([]);
-              recorder.record('candidateDismissed');
-            }}
-          />
-        </div>
-      ) : null}
 
       {consentStatus === 'pending' ? (
         <div className="consent-card">

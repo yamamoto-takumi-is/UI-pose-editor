@@ -51,6 +51,22 @@ describe('pose templates', () => {
     expect(points.leftHand.x).toBeGreaterThan(points.leftShoulder.x);
   });
 
+  it('keeps the running template contralateral without mirroring character sides', () => {
+    const { points } = computeJointPositions(getPoseTemplate('running').pose);
+
+    // Character-right is screen-left in the front view. Its raised arm pairs
+    // with the character-left (screen-right) raised leg.
+    expect(points.rightHand.x).toBeLessThan(points.rightShoulder.x);
+    expect(points.rightHand.y).toBeLessThan(points.leftHand.y);
+    expect(points.leftKnee.x).toBeGreaterThan(points.leftHip.x);
+    expect(points.leftKnee.y).toBeLessThan(points.rightKnee.y);
+
+    expect(points.leftHand.x).toBeGreaterThan(points.leftShoulder.x);
+    expect(points.rightKnee.x).toBeLessThan(points.rightHip.x);
+    expect(points.leftKnee.x).toBeGreaterThan(points.torsoCenter.x);
+    expect(points.rightKnee.x).toBeLessThan(points.torsoCenter.x);
+  });
+
   it('returns defensive pose copies', () => {
     const first = getPoseTemplate('clark');
     first.pose.joints.neck = 0.5;

@@ -107,6 +107,10 @@ export function LLMPanel({
         checking={state === 'checking'}
         onRetry={checkHealth}
       />
+      <p className={styles.reliabilityNote}>
+        自然言語候補は、生成に時間がかかったり意図と異なったりする場合があります。
+        内容を確認してから適用してください。
+      </p>
       <label htmlFor="pose-intent">作りたいポーズ</label>
       <textarea
         id="pose-intent"

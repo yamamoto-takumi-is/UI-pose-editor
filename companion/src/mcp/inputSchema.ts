@@ -23,6 +23,8 @@ const EFFECTOR_IDS = [
 const TEMPLATE_IDS = ['standing', 'clark', 'running', 'shiko'] as const;
 
 const numberSchema = { type: 'number' } as const;
+const characterSideDescription =
+  "Anatomical character side: 'left' appears on screen-right and 'right' appears on screen-left in the front-facing canvas.";
 
 const poseCommandSchema = {
   oneOf: [
@@ -49,7 +51,11 @@ const poseCommandSchema = {
       type: 'object',
       properties: {
         type: { type: 'string', const: 'rotateJoint' },
-        joint: { type: 'string', enum: JOINT_IDS },
+        joint: {
+          type: 'string',
+          enum: JOINT_IDS,
+          description: characterSideDescription,
+        },
         deltaRadians: numberSchema,
       },
       required: ['type', 'joint', 'deltaRadians'],
@@ -59,7 +65,11 @@ const poseCommandSchema = {
       type: 'object',
       properties: {
         type: { type: 'string', const: 'setJoint' },
-        joint: { type: 'string', enum: JOINT_IDS },
+        joint: {
+          type: 'string',
+          enum: JOINT_IDS,
+          description: characterSideDescription,
+        },
         radians: numberSchema,
       },
       required: ['type', 'joint', 'radians'],
@@ -69,7 +79,11 @@ const poseCommandSchema = {
       type: 'object',
       properties: {
         type: { type: 'string', const: 'moveEffector' },
-        effector: { type: 'string', enum: EFFECTOR_IDS },
+        effector: {
+          type: 'string',
+          enum: EFFECTOR_IDS,
+          description: characterSideDescription,
+        },
         target: {
           type: 'object',
           properties: {

@@ -29,5 +29,8 @@ describe('LLMPanel without Companion', () => {
     expect(
       screen.getByText(/ほかの編集機能はそのまま使えます/),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(/生成に時間がかかったり意図と異なったり/),
+    ).toBeInTheDocument();
   });
 });
